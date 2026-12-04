@@ -11,7 +11,7 @@ public class PlayerInputManager : MonoBehaviour
     // Gesture thresholds as fractions of the screen width, so they feel the same on any device.
     private const float MoveStepFraction = 0.07f;
     private const float DropFraction = 0.12f;
-    private const float TapSlopFraction = 0.03f;
+    private const float TapSlopFraction = 0.06f; // fingers drift on a tap; just under one column step
 
     public bool isActive;
 

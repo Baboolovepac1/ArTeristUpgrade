@@ -200,10 +200,8 @@ public class GridManager : MonoBehaviour
             {
                 Vector2 v = Vector2Extension.roundVec2(child.position);
 
-                if (!InsideBorder(v))
-                {
+                if (!InsideBorder(v) || (int)v.y >= 20)
                     return false;
-                }
 
                 // Block in grid cell (and not part of same group)?
                 if (gameGridcol[(int)v.x].row[(int)v.y] != null &&

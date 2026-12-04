@@ -20,6 +20,7 @@ public static class UIRedesign
     private const string HoldMarker = "HoldCard";
     private const string FeedbackMarker = "GameFeedback";
     private const string SprintMarker = "SprintButton";
+    private const string ModeIconMarker = "ModeIcon";
     private const string GhostMaterialPath = MaterialFolder + "/BlockGhost.mat";
 
     // ---------- Theme ----------
@@ -137,6 +138,36 @@ public static class UIRedesign
         }
         AssetDatabase.SaveAssets();
         Debug.Log("[UI Redesign] Play modes UI done.");
+    }
+
+    // Fifth step: icon tiles for the play modes and a globe on the language setting.
+    // The icon sprites themselves are replaced in place, so other buttons update on their own.
+    [MenuItem("AR Tetris/Apply Mode Icons UI")]
+    public static void RunIconsUI()
+    {
+        ConfigureSprites();
+        rounded = LoadSprite("ui_rounded");
+        roundedOutline = LoadSprite("ui_rounded_outline");
+
+        foreach (bool isAR in new[] { false, true })
+        {
+            SceneEditing.Edit(isAR ? GameScenes.AR : GameScenes.GamePlay, scene =>
+            {
+                Transform popup = FindRoot(scene, "UI").Find("Popup");
+                if (isAR)
+                    BuildARModeSelect(scene, popup);
+                else
+                    StyleModeSelect(popup.Find("Difficulty"));
+                StyleLanguageTile(popup.Find("Settings/Language"));
+            });
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("[UI Redesign] Mode icons UI done.");
+    }
+
+    public static bool IsIconsUINeeded()
+    {
+        return AnySceneLacks(ModeIconMarker);
     }
 
     public static bool IsModesUINeeded()
@@ -589,8 +620,7 @@ public static class UIRedesign
 
         Transform language = settings.Find("Language");
         StyleTile(language, new Vector2(260f, 0f), Purple);
-        var code = language.Find("Code").GetComponent<TMP_Text>();
-        StyleText(code, 90f, Text, TextAlignmentOptions.Center);
+        StyleLanguageTile(language);
 
         AddCloseButton(settings);
     }
@@ -703,18 +733,15 @@ public static class UIRedesign
 
     private static void StyleModeSelect(Transform modes)
     {
-        StyleCard(modes, new Vector2(900f, 1260f), false);
+        StyleCard(modes, new Vector2(900f, 1020f), false);
         StyleTitle(modes, modes.Find("Title").GetComponent<TMP_Text>());
 
         Transform easy = modes.Find("EasyButton");
         Transform sprint = modes.Find(SprintMarker) ?? CloneModeButton(easy, SprintMarker, "mode.sprint", h => h.OnClickSprintButton);
         Transform zen = modes.Find("ZenButton") ?? CloneModeButton(easy, "ZenButton", "mode.zen", h => h.OnClickZenButton);
 
-        StyleModeButton(easy, 360f, Green);
-        StyleModeButton(modes.Find("HardButton"), 160f, Amber);
-        StyleModeButton(sprint, -40f, Purple);
-        StyleModeButton(zen, -240f, Blue);
-        StyleModeButton(modes.Find("ARButton"), -440f, Cyan);
+        StyleModeGrid(easy, modes.Find("HardButton"), sprint, zen, 200f);
+        StyleModeTile(modes.Find("ARButton"), new Vector2(0f, -375f), true, Cyan, "mode_ar", "mode.ar");
         AddCloseButton(modes);
     }
 
@@ -724,14 +751,16 @@ public static class UIRedesign
         var target = FindInScene<ContinueButton>(scene);
         RectTransform card = Child(popup, "Difficulty");
         card.SetSiblingIndex(popup.Find("ARinfo").GetSiblingIndex());
-        StyleCard(card, new Vector2(900f, 1060f), true);
+        StyleCard(card, new Vector2(900f, 850f), true);
         TMP_Text title = Get<TMP_Text>(card.Find("Title")) ?? NewLabel(card, "Title", "mode.title");
         StyleTitle(card, title);
 
-        ARModeButton(card, "EasyButton", "mode.ar.easy", "mode.easy.desc", 260f, Green, target.OnClickContinueButton);
-        ARModeButton(card, "HardButton", "mode.ar.hard", "mode.hard.desc", 60f, Amber, target.OnClickContinueHardButton);
-        ARModeButton(card, SprintMarker, "mode.sprint", "mode.sprint.desc", -140f, Purple, target.OnClickSprintButton);
-        ARModeButton(card, "ZenButton", "mode.zen", "mode.zen.desc", -340f, Blue, target.OnClickZenButton);
+        StyleModeGrid(
+            ARModeButton(card, "EasyButton", "mode.easy", target.OnClickContinueButton),
+            ARModeButton(card, "HardButton", "mode.hard", target.OnClickContinueHardButton),
+            ARModeButton(card, SprintMarker, "mode.sprint", target.OnClickSprintButton),
+            ARModeButton(card, "ZenButton", "mode.zen", target.OnClickZenButton),
+            115f);
         AddCloseButton(card);
         card.gameObject.SetActive(false);
 
@@ -740,21 +769,103 @@ public static class UIRedesign
         EditorUtility.SetDirty(popUps);
     }
 
-    private static void ARModeButton(RectTransform card, string name, string key, string descriptionKey,
-                                     float y, Color color, UnityAction onClick)
+    private static Transform ARModeButton(RectTransform card, string name, string key, UnityAction onClick)
     {
         RectTransform button = Child(card, name);
         Button click = Get<Button>(button) ?? button.gameObject.AddComponent<Button>();
         if (button.Find("Name") == null)
             NewLabel(button, "Name", key);
         if (button.Find("Description") == null)
-            NewLabel(button, "Description", descriptionKey);
-        StyleModeButton(button, y, color);
+            NewLabel(button, "Description", key + ".desc");
+        StyleImage(button.gameObject, rounded, Slate, ButtonCorners, true);
         click.targetGraphic = Get<Image>(button);
         SetOnlyListener(click, onClick);
+        return button;
     }
 
-    // Wide option: name on the first line, short description under it.
+    // Easy, Hard, Sprint and Zen as a 2x2 grid of icon tiles; topY is the centre of the first row.
+    private static void StyleModeGrid(Transform easy, Transform hard, Transform sprint, Transform zen, float topY)
+    {
+        const float Column = 200f, Row = 320f;
+        StyleModeTile(easy, new Vector2(-Column, topY), false, Green, "mode_easy", "mode.easy");
+        StyleModeTile(hard, new Vector2(Column, topY), false, Amber, "mode_hard", "mode.hard");
+        StyleModeTile(sprint, new Vector2(-Column, topY - Row), false, Purple, "mode_sprint", "mode.sprint");
+        StyleModeTile(zen, new Vector2(Column, topY - Row), false, Blue, "mode_zen", "mode.zen");
+    }
+
+    // Icon in a soft circle, the mode name and one short line. Square tile, or a wide row (AR).
+    private static void StyleModeTile(Transform button, Vector2 position, bool wide, Color color, string icon, string key)
+    {
+        if (button == null)
+            return;
+        var rect = (RectTransform)button;
+        SetRect(rect, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), position, wide ? new Vector2(780f, 170f) : new Vector2(380f, 300f));
+        StyleImage(button.gameObject, rounded, color, ButtonCorners, true);
+
+        RectTransform badge = Child(button, ModeIconMarker);
+        badge.SetAsFirstSibling();
+        if (wide)
+            SetRect(badge, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(34f, 0f), new Vector2(110f, 110f));
+        else
+            SetRect(badge, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(116f, 116f));
+        Image circle = StyleImage(badge.gameObject, LoadSprite("ui_circle"), new Color(1f, 1f, 1f, 0.2f), 1f, false);
+        circle.type = Image.Type.Simple;
+        RectTransform glyph = Child(badge, "Glyph");
+        StyleIcon(glyph, "icon_" + icon, wide ? 64f : 68f);
+
+        TMP_Text[] texts = button.GetComponentsInChildren<TMP_Text>(true);
+        if (texts.Length < 2)
+            return;
+        SetKey(texts[0], key);
+        SetKey(texts[1], key + ".desc");
+
+        RectTransform name = texts[0].rectTransform, description = texts[1].rectTransform;
+        if (wide)
+        {
+            SetRect(name, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            name.offsetMin = new Vector2(176f, 80f);
+            name.offsetMax = new Vector2(-30f, -18f);
+            SetRect(description, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            description.offsetMin = new Vector2(176f, 22f);
+            description.offsetMax = new Vector2(-30f, -96f);
+            StyleText(texts[0], 54f, Text, TextAlignmentOptions.MidlineLeft);
+            StyleText(texts[1], 32f, new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.MidlineLeft);
+        }
+        else
+        {
+            SetRect(name, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -160f), new Vector2(-30f, 64f));
+            SetRect(description, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -224f), new Vector2(-36f, 50f));
+            StyleText(texts[0], 52f, Text, TextAlignmentOptions.Center);
+            StyleText(texts[1], 30f, new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.Center);
+        }
+        texts[0].fontStyle = FontStyles.Bold;
+    }
+
+    private static void SetKey(TMP_Text text, string key)
+    {
+        LocalizedText localized = Get<LocalizedText>(text.transform) ?? text.gameObject.AddComponent<LocalizedText>();
+        var so = new SerializedObject(localized);
+        so.FindProperty("key").stringValue = key;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        text.text = Localization.Get(key);
+    }
+
+    // Globe icon above the language code, like the icons on the other setting tiles.
+    private static void StyleLanguageTile(Transform language)
+    {
+        if (language == null)
+            return;
+        RectTransform globe = Child(language, "Globe");
+        globe.SetAsFirstSibling();
+        StyleIcon(globe, "icon_language", 92f);
+        globe.anchoredPosition = new Vector2(0f, 30f);
+
+        var code = language.Find("Code").GetComponent<TMP_Text>();
+        SetRect(code.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -56f), new Vector2(180f, 60f));
+        StyleText(code, 46f, Text, TextAlignmentOptions.Center);
+        code.fontStyle = FontStyles.Bold;
+    }
+
     // Copy of the easy mode button with its own texts and click handler.
     private static Transform CloneModeButton(Transform source, string name, string key,
                                              System.Func<ContinueButton, UnityAction> handler)
@@ -778,34 +889,6 @@ public static class UIRedesign
             text.GetComponent<TMP_Text>().text = Localization.Get(newKey);
         }
         return copy.transform;
-    }
-
-    private static void StyleModeButton(Transform button, float y, Color color)
-    {
-        SetRect((RectTransform)button, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(780f, 190f));
-        StyleImage(button.gameObject, rounded, color, ButtonCorners, true);
-
-        TMP_Text[] texts = button.GetComponentsInChildren<TMP_Text>(true);
-        if (texts.Length > 0)
-        {
-            RectTransform name = texts[0].rectTransform;
-            name.anchorMin = Vector2.zero;
-            name.anchorMax = Vector2.one;
-            name.pivot = new Vector2(0.5f, 0.5f);
-            name.offsetMin = new Vector2(44f, 86f);
-            name.offsetMax = new Vector2(-44f, -20f);
-            StyleText(texts[0], 60f, Text, TextAlignmentOptions.MidlineLeft);
-        }
-        if (texts.Length > 1)
-        {
-            RectTransform description = texts[1].rectTransform;
-            description.anchorMin = Vector2.zero;
-            description.anchorMax = Vector2.one;
-            description.pivot = new Vector2(0.5f, 0.5f);
-            description.offsetMin = new Vector2(44f, 22f);
-            description.offsetMax = new Vector2(-44f, -110f);
-            StyleText(texts[1], 34f, new Color(1f, 1f, 1f, 0.85f), TextAlignmentOptions.MidlineLeft);
-        }
     }
 
     private static void StyleARInfo(Transform info)

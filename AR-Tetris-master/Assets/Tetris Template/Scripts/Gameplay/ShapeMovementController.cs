@@ -24,14 +24,37 @@ public class ShapeMovementController : MonoBehaviour {
         FreeFall();
     }
 
+    // If the turned shape overlaps a wall, the floor or other blocks, these nudges are tried in order.
+    private static readonly Vector2Int[] Kicks =
+    {
+        new Vector2Int(0, 0), new Vector2Int(-1, 0), new Vector2Int(1, 0), new Vector2Int(0, 1),
+        new Vector2Int(-2, 0), new Vector2Int(2, 0), new Vector2Int(-1, 1), new Vector2Int(1, 1), new Vector2Int(0, 2),
+    };
+    private const int MaxLiftRows = 4; // upward nudges per shape, so turning can't stall it forever
+    private int liftedRows;
+
     public void RotateClockwise()
     {
         transform.RotateAround(rotationPivot.position, Vector3.forward, ClockwiseDegrees);
 
-        if (Managers.Grid.IsValidGridPosition(this.transform))
-            Managers.Grid.UpdateGrid(this.transform);
-        else // blocked: undo the turn
-            transform.RotateAround(rotationPivot.position, Vector3.forward, -ClockwiseDegrees);
+        foreach (Vector2Int kick in Kicks)
+        {
+            if (liftedRows + kick.y > MaxLiftRows)
+                continue;
+
+            Vector3 offset = new Vector3(kick.x, kick.y, 0f);
+            transform.position += offset;
+            if (Managers.Grid.IsValidGridPosition(transform))
+            {
+                liftedRows += kick.y;
+                Managers.Grid.UpdateGrid(transform);
+                return;
+            }
+            transform.position -= offset;
+        }
+
+        // No room even with a nudge: undo the turn.
+        transform.RotateAround(rotationPivot.position, Vector3.forward, -ClockwiseDegrees);
     }
 
     public void MoveHorizontal(Vector2 direction)
