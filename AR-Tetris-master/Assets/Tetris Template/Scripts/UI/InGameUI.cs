@@ -21,14 +21,44 @@ public class InGameUI : MonoBehaviour
     public GameObject gameOverPopUp;
 
     private static readonly Vector3[] Corners = new Vector3[4];
+    private GameMode? shownMode;
 
     // How far the HUD is currently slid away from its resting place.
     public float HudOffsetY => hud != null ? hud.anchoredPosition.y : 0f;
 
     public void UpdateScoreUI()
     {
+        if (GameModes.Current == GameMode.Sprint)
+            return; // Update shows lines and time instead
         score.text = Managers.Score.currentScore.ToString();
         highScore.text = Managers.Score.highScore.ToString();
+    }
+
+    // Sprint shows lines left and the running time in the two score cards.
+    void Update()
+    {
+        GameMode mode = GameModes.Current;
+        if (shownMode != mode)
+        {
+            shownMode = mode;
+            bool sprint = mode == GameMode.Sprint;
+            SetLabel(scoreLabel, sprint ? "hud.lines" : "hud.score");
+            SetLabel(highScoreLabel, sprint ? "hud.time" : "hud.best");
+            if (!sprint && Managers.Score != null)
+                UpdateScoreUI();
+        }
+
+        if (mode == GameMode.Sprint)
+        {
+            score.text = Mathf.Min(Managers.Game.linesCleared, GameModes.SprintLines) + "/" + GameModes.SprintLines;
+            highScore.text = GameModes.FormatTime(Managers.Game.runTime);
+        }
+    }
+
+    private static void SetLabel(TMP_Text label, string key)
+    {
+        if (label != null && label.TryGetComponent(out LocalizedText localized))
+            localized.SetKey(key);
     }
 
     public void InGameUIStartAnimation()
@@ -50,8 +80,12 @@ public class InGameUI : MonoBehaviour
     // Viewport rect (0..1) of a preview frame at the HUD's resting place.
     public Rect? FrameViewportRect(RectTransform frame)
     {
-        if (frame == null || !frame.gameObject.activeSelf)
+        if (frame == null)
             return null;
+        // A hidden card (e.g. in AR) means the preview floats in the world instead.
+        for (Transform t = frame; t != null && t != hud; t = t.parent)
+            if (!t.gameObject.activeSelf)
+                return null;
 
         Canvas canvas = frame.GetComponentInParent<Canvas>(true);
         if (canvas == null)

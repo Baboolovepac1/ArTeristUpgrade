@@ -15,7 +15,9 @@ public class ShapeMovementController : MonoBehaviour {
 
     private float CurrentInterval => isDropping
         ? fastTransitionInterval
-        : FallSpeed.Interval(transitionInterval, Managers.Score.currentScore);
+        : GameModes.SpeedsUp
+            ? FallSpeed.Interval(transitionInterval, Managers.Score.currentScore)
+            : transitionInterval;
 
     public void ShapeUpdate()
     {

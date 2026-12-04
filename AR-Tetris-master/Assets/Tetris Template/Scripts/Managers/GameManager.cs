@@ -10,6 +10,10 @@ public class GameManager : MonoBehaviour
     public Transform blockHolder;
     public PlayerStats stats;
 
+    // Progress of the current run (used by Sprint).
+    public int linesCleared;
+    public float runTime;
+
     private _StatesBase currentState;
     public _StatesBase State
     {
@@ -46,6 +50,23 @@ public class GameManager : MonoBehaviour
         currentState = GetComponentInChildren(newStateType) as _StatesBase;
         if (currentState != null)
             currentState.OnActivate();
+    }
+
+    public void BeginRun()
+    {
+        linesCleared = 0;
+        runTime = 0f;
+        GameModes.LastRunCompleted = false;
+    }
+
+    public void AddLines(int lines)
+    {
+        linesCleared += lines;
+        if (GameModes.Current == GameMode.Sprint && linesCleared >= GameModes.SprintLines)
+        {
+            GameModes.RecordSprint(runTime);
+            SetState(typeof(GameOverState));
+        }
     }
 
     public void SaveStats()

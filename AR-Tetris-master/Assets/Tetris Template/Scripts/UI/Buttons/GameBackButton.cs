@@ -19,5 +19,6 @@ public class GameBackButton : MonoBehaviour
         Managers.Game.SetState(typeof(MenuState));
         SpawnManager.SetPreviewsVisible(false);
         GameManager.difficultyTemp = GameManager.difficulty;
+        GameModes.Previous = GameModes.Current;
     }
 }

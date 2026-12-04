@@ -40,6 +40,7 @@ public class ARController : MonoBehaviour
     void Start()
     {
         ARObjectPrefab[0].SetActive(false);
+        GameModes.Current = GameMode.Classic; // until a mode is picked after placing the board
 
         if (ARCamera == null)
             ARCamera = Camera.main;

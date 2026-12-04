@@ -17,6 +17,9 @@ public class GameFeedback : MonoBehaviour
     public ParticleSystem lineBurst;
     public int particlesPerRow = 40;
 
+    private const float FloatDistance = 160f;                         // how far "+points" rises
+    private static readonly Vector2 EdgeMargin = new Vector2(160f, 260f); // keeps it clear of the HUD bar
+
     private Coroutine popupRoutine;
     private Coroutine announceRoutine;
 
@@ -85,7 +88,7 @@ public class GameFeedback : MonoBehaviour
         for (float t = 0f; t < Duration; t += Time.unscaledDeltaTime)
         {
             float k = t / Duration;
-            rect.anchoredPosition = start + Vector2.up * (160f * SimpleTween.EaseOutCubic(k));
+            rect.anchoredPosition = start + Vector2.up * (FloatDistance * SimpleTween.EaseOutCubic(k));
             rect.localScale = Vector3.one * (k < 0.15f ? Mathf.Lerp(0.6f, 1.15f, k / 0.15f) : Mathf.Lerp(1.15f, 1f, (k - 0.15f) / 0.2f));
             text.alpha = k < 0.6f ? 1f : 1f - (k - 0.6f) / 0.4f;
             yield return null;
@@ -132,6 +135,11 @@ public class GameFeedback : MonoBehaviour
         Canvas canvas = GetComponentInParent<Canvas>().rootCanvas;
         Camera uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(area, screen, uiCamera, out Vector2 local);
-        return local;
+
+        // In AR the cleared rows can be off screen: keep the text visible.
+        Rect r = area.rect;
+        return new Vector2(
+            Mathf.Clamp(local.x, r.xMin + EdgeMargin.x, r.xMax - EdgeMargin.x),
+            Mathf.Clamp(local.y, r.yMin + EdgeMargin.y, r.yMax - EdgeMargin.y - FloatDistance));
     }
 }

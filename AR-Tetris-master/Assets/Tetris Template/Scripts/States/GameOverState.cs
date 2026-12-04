@@ -8,11 +8,15 @@ public class GameOverState : _StatesBase {
 	public override void OnActivate ()
 	{
         Managers.Game.isGameActive = false;
-        Managers.Game.stats.TrySetHighScore(Managers.Score.currentScore);
+        if (GameModes.CountsForHighScore)
+            Managers.Game.stats.TrySetHighScore(Managers.Score.currentScore);
         Managers.Game.stats.numberOfGames++;
         Managers.Game.SaveStats();
         Managers.UI.popUps.ActivateGameOverPopUp();
-        Managers.Audio.PlayLoseSound();
+        if (GameModes.LastRunCompleted)
+            Managers.Audio.PlayWinSound();
+        else
+            Managers.Audio.PlayLoseSound();
        
         // Debug.Log ("<color=green>Game Over State</color> OnActive");	
 	}

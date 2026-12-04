@@ -19,6 +19,7 @@ public static class UIRedesign
     private const string Marker = "ModalBlocker";
     private const string HoldMarker = "HoldCard";
     private const string FeedbackMarker = "GameFeedback";
+    private const string SprintMarker = "SprintButton";
     private const string GhostMaterialPath = MaterialFolder + "/BlockGhost.mat";
 
     // ---------- Theme ----------
@@ -113,6 +114,34 @@ public static class UIRedesign
         }
         AssetDatabase.SaveAssets();
         Debug.Log("[UI Redesign] Effects UI done.");
+    }
+
+    // Fourth step: Sprint and Zen buttons in mode selection, sprint results on the game over card.
+    [MenuItem("AR Tetris/Apply Play Modes UI")]
+    public static void RunModesUI()
+    {
+        rounded = LoadSprite("ui_rounded");
+        roundedOutline = LoadSprite("ui_rounded_outline");
+
+        foreach (bool isAR in new[] { false, true })
+        {
+            SceneEditing.Edit(isAR ? GameScenes.AR : GameScenes.GamePlay, scene =>
+            {
+                Transform popup = FindRoot(scene, "UI").Find("Popup");
+                StyleGameOver(popup.Find("GameOver"), isAR);
+                if (!isAR)
+                    StyleModeSelect(popup.Find("Difficulty"));
+                else
+                    BuildARModeSelect(scene, popup);
+            });
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("[UI Redesign] Play modes UI done.");
+    }
+
+    public static bool IsModesUINeeded()
+    {
+        return AnySceneLacks(SprintMarker);
     }
 
     public static bool IsEffectsUINeeded()
@@ -283,7 +312,10 @@ public static class UIRedesign
         if (!isAR)
             StyleModeSelect(popup.Find("Difficulty"));
         else
+        {
             StyleARInfo(popup.Find("ARinfo"));
+            BuildARModeSelect(scene, popup);
+        }
 
         if (isAR)
             BuildScanFeedback(scene, ui, planeMaterial);
@@ -645,6 +677,15 @@ public static class UIRedesign
         SetRect((RectTransform)home, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(130f, -220f), new Vector2(200f, 200f));
         StyleIconButton(restart, Amber, "icon_restart", 96f);
         StyleIconButton(home, Blue, "icon_home", 96f);
+
+        // The card switches title and caption for a finished sprint.
+        var popUp = gameOver.GetComponentInChildren<GameOverPopUp>(true);
+        if (popUp != null)
+        {
+            popUp.title = Get<LocalizedText>(gameOver.Find("GameOverText"));
+            popUp.caption = Get<LocalizedText>(caption.transform);
+            EditorUtility.SetDirty(popUp);
+        }
     }
 
     private static Transform CreateRestartButton(Transform gameOver, Transform home)
@@ -662,16 +703,83 @@ public static class UIRedesign
 
     private static void StyleModeSelect(Transform modes)
     {
-        StyleCard(modes, new Vector2(900f, 900f), false);
+        StyleCard(modes, new Vector2(900f, 1260f), false);
         StyleTitle(modes, modes.Find("Title").GetComponent<TMP_Text>());
 
-        StyleModeButton(modes.Find("EasyButton"), 165f, Green);
-        StyleModeButton(modes.Find("HardButton"), -45f, Amber);
-        StyleModeButton(modes.Find("ARButton"), -255f, Cyan);
+        Transform easy = modes.Find("EasyButton");
+        Transform sprint = modes.Find(SprintMarker) ?? CloneModeButton(easy, SprintMarker, "mode.sprint", h => h.OnClickSprintButton);
+        Transform zen = modes.Find("ZenButton") ?? CloneModeButton(easy, "ZenButton", "mode.zen", h => h.OnClickZenButton);
+
+        StyleModeButton(easy, 360f, Green);
+        StyleModeButton(modes.Find("HardButton"), 160f, Amber);
+        StyleModeButton(sprint, -40f, Purple);
+        StyleModeButton(zen, -240f, Blue);
+        StyleModeButton(modes.Find("ARButton"), -440f, Cyan);
         AddCloseButton(modes);
     }
 
+    // AR has no lobby popup: after placing the board, Play opens this card to pick a mode.
+    private static void BuildARModeSelect(Scene scene, Transform popup)
+    {
+        var target = FindInScene<ContinueButton>(scene);
+        RectTransform card = Child(popup, "Difficulty");
+        card.SetSiblingIndex(popup.Find("ARinfo").GetSiblingIndex());
+        StyleCard(card, new Vector2(900f, 1060f), true);
+        TMP_Text title = Get<TMP_Text>(card.Find("Title")) ?? NewLabel(card, "Title", "mode.title");
+        StyleTitle(card, title);
+
+        ARModeButton(card, "EasyButton", "mode.ar.easy", "mode.easy.desc", 260f, Green, target.OnClickContinueButton);
+        ARModeButton(card, "HardButton", "mode.ar.hard", "mode.hard.desc", 60f, Amber, target.OnClickContinueHardButton);
+        ARModeButton(card, SprintMarker, "mode.sprint", "mode.sprint.desc", -140f, Purple, target.OnClickSprintButton);
+        ARModeButton(card, "ZenButton", "mode.zen", "mode.zen.desc", -340f, Blue, target.OnClickZenButton);
+        AddCloseButton(card);
+        card.gameObject.SetActive(false);
+
+        var popUps = FindInScene<PopUp>(scene);
+        popUps.difficultyPopUp = card.gameObject;
+        EditorUtility.SetDirty(popUps);
+    }
+
+    private static void ARModeButton(RectTransform card, string name, string key, string descriptionKey,
+                                     float y, Color color, UnityAction onClick)
+    {
+        RectTransform button = Child(card, name);
+        Button click = Get<Button>(button) ?? button.gameObject.AddComponent<Button>();
+        if (button.Find("Name") == null)
+            NewLabel(button, "Name", key);
+        if (button.Find("Description") == null)
+            NewLabel(button, "Description", descriptionKey);
+        StyleModeButton(button, y, color);
+        click.targetGraphic = Get<Image>(button);
+        SetOnlyListener(click, onClick);
+    }
+
     // Wide option: name on the first line, short description under it.
+    // Copy of the easy mode button with its own texts and click handler.
+    private static Transform CloneModeButton(Transform source, string name, string key,
+                                             System.Func<ContinueButton, UnityAction> handler)
+    {
+        var target = source.GetComponent<Button>().onClick.GetPersistentTarget(0) as ContinueButton;
+        if (target == null)
+            throw new System.Exception("[UI Redesign] Easy button has no ContinueButton listener");
+
+        GameObject copy = Object.Instantiate(source.gameObject, source.parent);
+        copy.name = name;
+        copy.transform.SetSiblingIndex(source.parent.Find("ARButton").GetSiblingIndex());
+        SetOnlyListener(copy.GetComponent<Button>(), handler(target));
+
+        foreach (LocalizedText text in copy.GetComponentsInChildren<LocalizedText>(true))
+        {
+            var so = new SerializedObject(text);
+            SerializedProperty property = so.FindProperty("key");
+            string newKey = property.stringValue.Replace("mode.easy", key);
+            property.stringValue = newKey;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            text.GetComponent<TMP_Text>().text = Localization.Get(newKey);
+        }
+        return copy.transform;
+    }
+
     private static void StyleModeButton(Transform button, float y, Color color)
     {
         SetRect((RectTransform)button, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, y), new Vector2(780f, 190f));

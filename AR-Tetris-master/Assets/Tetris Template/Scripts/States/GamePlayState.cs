@@ -25,6 +25,9 @@ public class GamePlayState : _StatesBase {
 
 	public override void OnUpdate ()
 	{
+        if (Managers.Game.isGameActive)
+            Managers.Game.runTime += Time.unscaledDeltaTime;
+
         if(Managers.Game.currentShape!=null)
             Managers.Game.currentShape.movementController.ShapeUpdate();
 		// Debug.Log ("<color=yellow>Gameplay State</color> OnUpdate");

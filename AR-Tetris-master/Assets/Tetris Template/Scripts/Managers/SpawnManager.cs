@@ -50,6 +50,7 @@ public class SpawnManager : MonoBehaviour
     {
         if (isFirst)
         {
+            Managers.Game.BeginRun();
             bag.Clear();
             heldIndex = -1;
             Destroy(held);

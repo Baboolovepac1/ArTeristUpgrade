@@ -47,10 +47,18 @@ public class TetrisShape : MonoBehaviour
             return;
 
         // Default position not valid? Then it's game over
-        if (!Managers.Grid.IsValidGridPosition(this.transform))
+        if (Managers.Grid.IsValidGridPosition(this.transform))
+            return;
+
+        Haptics.Heavy();
+        if (GameModes.CanLose)
         {
-            Haptics.Heavy();
             Managers.Game.SetState(typeof(GameOverState));
+            return;
         }
+
+        // Zen: clear the board and keep playing.
+        Managers.Grid.ClearLockedBlocks(transform);
+        GameFeedback.Current?.Announce(Localization.Get("fx.fresh"));
     }
 }

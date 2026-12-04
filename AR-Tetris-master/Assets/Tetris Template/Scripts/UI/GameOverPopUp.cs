@@ -7,15 +7,28 @@ using System.Collections;
 public class GameOverPopUp : MonoBehaviour {
 
     public TMP_Text gameOverScore;
-    
+    public LocalizedText title;
+    public LocalizedText caption;
+
     void OnEnable()
     {
         GameManager.difficultyTemp = GameManager.difficulty;
-        gameOverScore.text = Managers.Score.currentScore.ToString();
+        GameModes.Previous = GameModes.Current;
+
+        // A finished sprint shows the time instead of the score.
+        bool finished = GameModes.LastRunCompleted;
+        if (title != null)
+            title.SetKey(!finished ? "gameover.title" : GameModes.LastRunNewBest ? "sprint.best" : "sprint.done");
+        if (caption != null)
+            caption.SetKey(finished ? "sprint.time" : "gameover.score");
+        gameOverScore.text = finished
+            ? GameModes.FormatTime(GameModes.LastRunTime)
+            : Managers.Score.currentScore.ToString();
         Managers.Score.ResetCurrentScore();
         SpawnManager.ResetForNewGame();
         //Managers.UI.panel.SetActive(true);
         GameManager.difficulty = 0;
+        GameModes.Current = GameMode.Classic;
         
     }
 

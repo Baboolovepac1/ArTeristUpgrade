@@ -43,6 +43,12 @@ public static class Localization
 
         { "gameover.title",     new[] { "Game Over!", "Thua rồi!" } },
         { "gameover.score",     new[] { "Your score", "Điểm của bạn" } },
+        { "sprint.done",        new[] { "Finished!", "Hoàn thành!" } },
+        { "sprint.best",        new[] { "New record!", "Kỷ lục mới!" } },
+        { "sprint.time",        new[] { "Your time", "Thời gian của bạn" } },
+        { "hud.lines",          new[] { "Lines", "Hàng" } },
+        { "hud.time",           new[] { "Time", "Thời gian" } },
+        { "fx.fresh",           new[] { "Board cleared", "Làm mới bàn chơi" } },
         { "pause.title",        new[] { "Paused", "Tạm dừng" } },
 
         { "mode.title",         new[] { "Select Play Mode", "Chọn chế độ chơi" } },
@@ -50,6 +56,12 @@ public static class Localization
         { "mode.easy.desc",     new[] { "Classic pace", "Nhịp chơi cổ điển" } },
         { "mode.hard",          new[] { "2D HARD", "2D KHÓ" } },
         { "mode.hard.desc",     new[] { "More shapes, faster, double score", "Nhiều hình hơn, nhanh hơn, điểm x2" } },
+        { "mode.ar.easy",       new[] { "EASY", "DỄ" } },
+        { "mode.ar.hard",       new[] { "HARD", "KHÓ" } },
+        { "mode.sprint",        new[] { "SPRINT 40", "ĐUA 40 HÀNG" } },
+        { "mode.sprint.desc",   new[] { "Clear 40 lines as fast as you can", "Xoá 40 hàng nhanh nhất có thể" } },
+        { "mode.zen",           new[] { "ZEN", "THƯ GIÃN" } },
+        { "mode.zen.desc",      new[] { "No speed-up, no game over", "Không tăng tốc, không bao giờ thua" } },
         { "mode.ar",            new[] { "AR MODE", "CHẾ ĐỘ AR" } },
         { "mode.ar.desc",       new[] { "Play on your table or floor", "Chơi trên bàn hoặc sàn nhà" } },
 

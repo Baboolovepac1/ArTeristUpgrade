@@ -65,6 +65,8 @@ public class GridManager : MonoBehaviour
             }
 
             AwardLines(full);
+            if (!Managers.Game.isGameActive)
+                yield break; // the run just ended (sprint finished)
         }
         else
         {
@@ -90,7 +92,8 @@ public class GridManager : MonoBehaviour
 
         int levelBefore = FallSpeed.Level(Managers.Score.currentScore);
         Managers.Score.OnScore(points);
-        int levelAfter = FallSpeed.Level(Managers.Score.currentScore);
+        int levelAfter = GameModes.SpeedsUp ? FallSpeed.Level(Managers.Score.currentScore) : levelBefore;
+        Managers.Game.AddLines(lines);
 
         GameFeedback feedback = GameFeedback.Current;
         if (feedback == null)
@@ -270,6 +273,20 @@ public class GridManager : MonoBehaviour
                 gameGridcol[(int)v.x].row[(int)v.y] = child;
             }
         }
+    }
+
+    // Removes every landed block but keeps the given (falling) shape.
+    public void ClearLockedBlocks(Transform keep)
+    {
+        for (int y = 0; y < 20; y++)
+            for (int x = 0; x < 10; x++)
+            {
+                Transform block = gameGridcol[x].row[y];
+                if (block == null || block.parent == keep)
+                    continue;
+                Destroy(block.gameObject);
+                gameGridcol[x].row[y] = null;
+            }
     }
 
     public void ClearBoard()

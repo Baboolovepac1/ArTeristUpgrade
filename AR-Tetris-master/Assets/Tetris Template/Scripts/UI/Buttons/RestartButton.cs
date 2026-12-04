@@ -7,6 +7,7 @@ public class RestartButton : MonoBehaviour {
     public void OnClickRestartButton()
     {
         GameManager.difficulty = GameManager.difficultyTemp;
+        GameModes.Current = GameModes.Previous;
         Managers.Audio.PlayUIClick();
         Managers.Grid.ClearBoard();
         Managers.Score.ResetCurrentScore();

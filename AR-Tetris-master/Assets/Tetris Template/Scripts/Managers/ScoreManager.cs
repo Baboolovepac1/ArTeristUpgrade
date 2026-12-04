@@ -22,6 +22,9 @@ public class ScoreManager : MonoBehaviour
 
     public void CheckHighScore()
     {
+        if (!GameModes.CountsForHighScore)
+            return;
+
         if (Managers.Game.stats.TrySetHighScore(currentScore))
             Managers.Game.SaveStats();
 
