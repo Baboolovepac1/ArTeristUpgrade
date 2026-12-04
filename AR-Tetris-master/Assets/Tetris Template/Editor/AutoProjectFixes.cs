@@ -39,6 +39,9 @@ public static class AutoProjectFixes
         if (!UITextUpgrade.IsNeeded() && !UIRedesign.IsNeeded() && !UIRedesign.IsModesUINeeded() && UIRedesign.IsIconsUINeeded())
             UIRedesign.RunIconsUI();
 
+        if (!UITextUpgrade.IsNeeded() && !UIRedesign.IsNeeded() && !UIRedesign.IsModesUINeeded() && UIRedesign.IsQuitConfirmUINeeded())
+            UIRedesign.RunQuitConfirmUI();
+
         // Last, because it may restart the editor.
         if (InputSystemSetup.IsNeeded())
             InputSystemSetup.Configure();

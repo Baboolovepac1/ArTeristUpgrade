@@ -7,12 +7,15 @@ public class PopUp : MonoBehaviour
     public GameObject playerStatsPopUp;
     public GameObject difficultyPopUp;
     public GameObject ARinfoPopUp;
+    [Tooltip("Asks before leaving a game in progress.")]
+    public GameObject quitConfirmPopUp;
 
     public void ActivateGameOverPopUp() => Show(gameOverPopUp);
     public void ActivateSettingsPopUp() => Show(settingsPopUp);
     public void ActivatePlayerStatsPopUp() => Show(playerStatsPopUp);
     public void ActivateDifficultyPopUp() => Show(difficultyPopUp);
     public void ARInfoButtonPopUp() => Show(ARinfoPopUp);
+    public void ActivateQuitConfirmPopUp() => Show(quitConfirmPopUp);
 
     public void DeactivatePlayerStatsPopUp() => Hide(playerStatsPopUp);
     public void DeactivateDifficultyPopUp() => Hide(difficultyPopUp);

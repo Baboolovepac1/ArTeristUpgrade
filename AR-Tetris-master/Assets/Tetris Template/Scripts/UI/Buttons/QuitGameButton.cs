@@ -12,10 +12,29 @@ public class QuitGameButton : MonoBehaviour
 
     public static bool IsInLobby => SceneManager.GetActiveScene().buildIndex == LobbySceneIndex;
 
+    // A paused game would be lost, so ask first.
     public void OnClickQuitButton()
     {
         Managers.Audio.PlayUIClick();
 
+        if (Managers.Game.isGameActive && Managers.UI.popUps.quitConfirmPopUp != null)
+        {
+            Managers.UI.popUps.ActivateQuitConfirmPopUp();
+            return;
+        }
+        Quit();
+    }
+
+    // "Leave" on the confirmation card.
+    public void OnClickConfirmQuit()
+    {
+        Managers.Audio.PlayUIClick();
+        Managers.UI.ClosePopup(Managers.UI.popUps.quitConfirmPopUp);
+        Quit();
+    }
+
+    private void Quit()
+    {
         if (!IsInLobby)
         {
             openModeSelectionOnLoad = true;

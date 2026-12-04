@@ -21,6 +21,7 @@ public static class UIRedesign
     private const string FeedbackMarker = "GameFeedback";
     private const string SprintMarker = "SprintButton";
     private const string ModeIconMarker = "ModeIcon";
+    private const string QuitConfirmMarker = "QuitConfirm";
     private const string GhostMaterialPath = MaterialFolder + "/BlockGhost.mat";
 
     // ---------- Theme ----------
@@ -163,6 +164,25 @@ public static class UIRedesign
         }
         AssetDatabase.SaveAssets();
         Debug.Log("[UI Redesign] Mode icons UI done.");
+    }
+
+    // Sixth step: confirmation card before leaving a paused game.
+    [MenuItem("AR Tetris/Apply Quit Confirmation UI")]
+    public static void RunQuitConfirmUI()
+    {
+        rounded = LoadSprite("ui_rounded");
+        roundedOutline = LoadSprite("ui_rounded_outline");
+
+        foreach (bool isAR in new[] { false, true })
+            SceneEditing.Edit(isAR ? GameScenes.AR : GameScenes.GamePlay,
+                              scene => BuildQuitConfirm(scene, FindRoot(scene, "UI").Find("Popup"), isAR));
+        AssetDatabase.SaveAssets();
+        Debug.Log("[UI Redesign] Quit confirmation UI done.");
+    }
+
+    public static bool IsQuitConfirmUINeeded()
+    {
+        return AnySceneLacks(QuitConfirmMarker);
     }
 
     public static bool IsIconsUINeeded()
@@ -348,6 +368,7 @@ public static class UIRedesign
             BuildARModeSelect(scene, popup);
         }
 
+        BuildQuitConfirm(scene, popup, isAR);
         if (isAR)
             BuildScanFeedback(scene, ui, planeMaterial);
         BuildFeedback(scene, ui);
@@ -848,6 +869,49 @@ public static class UIRedesign
         so.FindProperty("key").stringValue = key;
         so.ApplyModifiedPropertiesWithoutUndo();
         text.text = Localization.Get(key);
+    }
+
+    // "Leave this game?" card: Stay closes it, Leave quits like the Home button would.
+    private static void BuildQuitConfirm(Scene scene, Transform popup, bool isAR)
+    {
+        var quit = FindInScene<QuitGameButton>(scene);
+        RectTransform card = Child(popup, QuitConfirmMarker);
+        StyleCard(card, new Vector2(900f, 640f), isAR);
+
+        TMP_Text title = Get<TMP_Text>(card.Find("Title")) ?? NewLabel(card, "Title", "quit.title");
+        StyleTitle(card, title);
+        TMP_Text message = Get<TMP_Text>(card.Find("Message")) ?? NewLabel(card, "Message", "quit.message");
+        SetRect(message.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, 50f), new Vector2(760f, 160f));
+        StyleText(message, 42f, Muted, TextAlignmentOptions.Center);
+
+        RectTransform stay = ConfirmButton(card, "StayButton", "quit.stay", new Vector2(-195f, -175f), Slate);
+        var close = Get<ClosePopupButton>(stay) ?? stay.gameObject.AddComponent<ClosePopupButton>();
+        close.popUp = card.gameObject;
+        SetOnlyListener(stay.GetComponent<Button>(), close.OnClickClose);
+
+        RectTransform leave = ConfirmButton(card, "LeaveButton", "quit.leave", new Vector2(195f, -175f), Red);
+        SetOnlyListener(leave.GetComponent<Button>(), quit.OnClickConfirmQuit);
+
+        AddCloseButton(card);
+        card.gameObject.SetActive(false);
+
+        var popUps = FindInScene<PopUp>(scene);
+        popUps.quitConfirmPopUp = card.gameObject;
+        EditorUtility.SetDirty(popUps);
+    }
+
+    private static RectTransform ConfirmButton(RectTransform card, string name, string key, Vector2 position, Color color)
+    {
+        RectTransform button = Child(card, name);
+        Button click = Get<Button>(button) ?? button.gameObject.AddComponent<Button>();
+        SetRect(button, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), position, new Vector2(360f, 150f));
+        click.targetGraphic = StyleImage(button.gameObject, rounded, color, ButtonCorners, true);
+
+        TMP_Text label = Get<TMP_Text>(button.Find("Label")) ?? NewLabel(button, "Label", key);
+        SetRect(label.rectTransform, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+        StyleText(label, 50f, Text, TextAlignmentOptions.Center);
+        label.fontStyle = FontStyles.Bold;
+        return button;
     }
 
     // Globe icon above the language code, like the icons on the other setting tiles.

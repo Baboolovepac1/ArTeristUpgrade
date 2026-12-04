@@ -51,6 +51,10 @@ public static class Localization
         { "fx.fresh",           new[] { "Board cleared", "Làm mới bàn chơi" } },
         { "pause.title",        new[] { "Paused", "Tạm dừng" } },
 
+        { "quit.title",         new[] { "Leave this game?", "Rời ván chơi?" } },
+        { "quit.message",       new[] { "Your score and progress in this game won't be saved.", "Điểm và tiến trình của ván này sẽ không được lưu." } },
+        { "quit.stay",          new[] { "Stay", "Ở lại" } },
+        { "quit.leave",         new[] { "Leave", "Rời đi" } },
         { "mode.title",         new[] { "Select Play Mode", "Chọn chế độ chơi" } },
         { "mode.easy",          new[] { "Easy", "Dễ" } },
         { "mode.easy.desc",     new[] { "Classic pace", "Nhịp cổ điển" } },
