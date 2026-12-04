@@ -25,10 +25,20 @@ public class TetrisShape : MonoBehaviour
     [HideInInspector]
     public bool isPreview;
 
+    // Index in SpawnManager.shapeTypes (decides the colour, used by Hold).
+    [HideInInspector]
+    public int index;
+
     void Awake()
     {
         movementController = GetComponent<ShapeMovementController>();
-        AssignRandomColor();
+        Block3DView.Apply(transform, Color.white);
+    }
+
+    // SpawnManager calls this right after spawning, with the prefab's colour.
+    public void Paint(Color color)
+    {
+        Block3DView.SetColor(transform, color);
     }
 
     void Start()
@@ -38,12 +48,9 @@ public class TetrisShape : MonoBehaviour
 
         // Default position not valid? Then it's game over
         if (!Managers.Grid.IsValidGridPosition(this.transform))
+        {
+            Haptics.Heavy();
             Managers.Game.SetState(typeof(GameOverState));
-    }
-
-    void AssignRandomColor()
-    {
-        Color color = Managers.Palette.TurnRandomColorFromTheme();
-        Block3DView.Apply(transform, color);
+        }
     }
 }

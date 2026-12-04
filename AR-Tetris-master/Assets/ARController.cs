@@ -26,6 +26,9 @@ public class ARController : MonoBehaviour
     public GameObject PlacementIndictor;
     public GameObject ARObject;
 
+    [Tooltip("Scan hints and pop-ups shown while placing the board.")]
+    public ARScanFeedback feedback;
+
     [Header("Placement")]
     [Tooltip("Real-world height of the board in metres.")]
     public float boardHeightMeters = 0.7f;
@@ -100,6 +103,9 @@ public class ARController : MonoBehaviour
         ARObject.SetActive(true);
         PlacementIndictor.SetActive(false);
         HidePlanes();
+
+        if (feedback != null)
+            feedback.OnBoardPlaced();
     }
 
     // Solves for the origin pose so that the session-space point lands on the board pivot

@@ -25,8 +25,7 @@ public class QuitGameButton : MonoBehaviour
 
         Managers.Grid.ClearBoard();
         Managers.Score.ResetCurrentScore();
-        Destroy(SpawnManager.next);
-        SpawnManager.isFirst = true;
+        SpawnManager.ResetForNewGame();
         Managers.Game.currentShape = null;
         Managers.Game.isGameActive = false;
 

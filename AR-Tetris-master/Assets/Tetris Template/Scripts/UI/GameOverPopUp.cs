@@ -1,20 +1,19 @@
-﻿
+
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 using System.Collections;
 
 
 public class GameOverPopUp : MonoBehaviour {
 
-    public Text gameOverScore;
+    public TMP_Text gameOverScore;
     
     void OnEnable()
     {
         GameManager.difficultyTemp = GameManager.difficulty;
         gameOverScore.text = Managers.Score.currentScore.ToString();
         Managers.Score.ResetCurrentScore();
-        Destroy(SpawnManager.next);
-        SpawnManager.isFirst = true;
+        SpawnManager.ResetForNewGame();
         //Managers.UI.panel.SetActive(true);
         GameManager.difficulty = 0;
         

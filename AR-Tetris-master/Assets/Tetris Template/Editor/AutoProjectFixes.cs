@@ -22,6 +22,17 @@ public static class AutoProjectFixes
         if (SceneUIFixes.IsNeeded())
             SceneUIFixes.Run();
 
+        if (UITextUpgrade.IsNeeded())
+            UITextUpgrade.Run();
+        else if (UIRedesign.IsNeeded())
+            UIRedesign.Run(); // needs the TextMeshPro text from the step above
+
+        if (!UITextUpgrade.IsNeeded() && !UIRedesign.IsNeeded() && UIRedesign.IsGameplayUINeeded())
+            UIRedesign.RunGameplayUI();
+
+        if (!UITextUpgrade.IsNeeded() && !UIRedesign.IsNeeded() && UIRedesign.IsEffectsUINeeded())
+            UIRedesign.RunEffectsUI();
+
         // Last, because it may restart the editor.
         if (InputSystemSetup.IsNeeded())
             InputSystemSetup.Configure();

@@ -29,6 +29,12 @@ public static class Block3DView
             ApplyColor(renderer, color);
     }
 
+    // Recolors a single block (used by the line clear flash).
+    public static void Tint(Renderer block, Color color)
+    {
+        ApplyColor(block, color);
+    }
+
     private static void AddCube(GameObject block, Color color)
     {
         block.AddComponent<MeshFilter>().sharedMesh = RoundedCubeMesh.Shared;

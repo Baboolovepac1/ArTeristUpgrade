@@ -1,33 +1,35 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections;
 
 public class ShapeMovementController : MonoBehaviour {
 
+    // Shapes always turn clockwise as seen by the player. The camera looks along +Z,
+    // so a negative angle around Z appears clockwise on screen (and on the AR board).
+    private const float ClockwiseDegrees = -90f;
+
     public Transform rotationPivot;
-    public float transitionInterval = 0.8f;
+    public float transitionInterval = 0.8f; // fall delay at score 0, see FallSpeed
     public float fastTransitionInterval ;
     private float lastFall = 0;
+    private bool isDropping;
+
+    private float CurrentInterval => isDropping
+        ? fastTransitionInterval
+        : FallSpeed.Interval(transitionInterval, Managers.Score.currentScore);
 
     public void ShapeUpdate()
     {
         FreeFall();
     }
 
-    public void RotateClockWise(bool isCw)
+    public void RotateClockwise()
     {
-        float rotationDegree = (isCw) ? 90.0f : -90.0f;
+        transform.RotateAround(rotationPivot.position, Vector3.forward, ClockwiseDegrees);
 
-        transform.RotateAround(rotationPivot.position, Vector3.forward, rotationDegree);
-
-        // Check if it's valid          
-        if (Managers.Grid.IsValidGridPosition(this.transform)) // It's valid. Update grid.
-        {
+        if (Managers.Grid.IsValidGridPosition(this.transform))
             Managers.Grid.UpdateGrid(this.transform);
-        }
-        else // It's not valid. revert rotation operation.
-        {
-            transform.RotateAround(rotationPivot.position, Vector3.forward, -rotationDegree);
-        }
+        else // blocked: undo the turn
+            transform.RotateAround(rotationPivot.position, Vector3.forward, -ClockwiseDegrees);
     }
 
     public void MoveHorizontal(Vector2 direction)
@@ -50,7 +52,7 @@ public class ShapeMovementController : MonoBehaviour {
 
     public void FreeFall()
     {
-        if (Time.time - lastFall >= transitionInterval)
+        if (Time.time - lastFall >= CurrentInterval)
         {
             // Modify position
             transform.position += Vector3.down;
@@ -67,21 +69,37 @@ public class ShapeMovementController : MonoBehaviour {
             {
                 // It's not valid. revert.
                 transform.position += new Vector3(0, 1, 0);
-
-                GetComponent<ShapeMovementController>().enabled = false;
-                GetComponent<TetrisShape>().enabled = false;
-                Managers.Game.currentShape = null;
-
-                // Clear filled horizontal lines
-                Managers.Grid.PlaceShape();
+                Lock();
             }
 
             lastFall = Time.time;
         }
     }
-    
+
+    // Soft drop: falls fast but can still be steered.
     public void InstantFall()
     {
-        transitionInterval = fastTransitionInterval;
+        isDropping = true;
+    }
+
+    // Hard drop: lands straight away and locks in place.
+    public void HardDrop()
+    {
+        int distance = Managers.Grid.DropDistance(transform);
+        transform.position += Vector3.down * distance;
+        Managers.Grid.UpdateGrid(transform);
+        Managers.Audio.PlayDropSound();
+        Haptics.Light();
+        Lock();
+    }
+
+    private void Lock()
+    {
+        enabled = false;
+        GetComponent<TetrisShape>().enabled = false;
+        Managers.Game.currentShape = null;
+
+        // Clear filled lines, then spawn the next shape
+        Managers.Grid.PlaceShape();
     }
 }

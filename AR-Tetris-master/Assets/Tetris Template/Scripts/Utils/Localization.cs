@@ -1,0 +1,123 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public enum Language
+{
+    English,
+    Vietnamese,
+}
+
+// UI strings in every supported language. The choice is saved and can be changed in Settings.
+public static class Localization
+{
+    private const string PrefKey = "ARTetris.Language";
+
+    // Each entry lists the text per Language, in enum order.
+    private static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>
+    {
+        { "logo.2d",            new[] { "<color=#38BDF8>AR</color> TETRIS", "<color=#38BDF8>AR</color> TETRIS" } },
+        { "logo.ar",            new[] { "AR MODE", "CHẾ ĐỘ AR" } },
+
+        { "hud.score",          new[] { "Score", "Điểm" } },
+        { "hud.best",           new[] { "Best", "Kỷ lục" } },
+        { "hud.next",           new[] { "Next", "Tiếp theo" } },
+        { "hud.hold",           new[] { "Hold", "Giữ" } },
+
+        { "stats.title",        new[] { "My Profile", "Hồ sơ" } },
+        { "stats.best",         new[] { "High Score:", "Kỷ lục:" } },
+        { "stats.time",         new[] { "Time Played:", "Thời gian:" } },
+        { "stats.games",        new[] { "Games Played:", "Số ván đã chơi:" } },
+
+        { "settings.title",     new[] { "Settings", "Cài đặt" } },
+        { "settings.sound.on",  new[] { "Sound\nOn", "Âm thanh\nBật" } },
+        { "settings.sound.off", new[] { "Sound\nOff", "Âm thanh\nTắt" } },
+        { "settings.vibration.on",  new[] { "Vibration\nOn", "Rung\nBật" } },
+        { "settings.vibration.off", new[] { "Vibration\nOff", "Rung\nTắt" } },
+        { "settings.language",  new[] { "Language\nEnglish", "Ngôn ngữ\nTiếng Việt" } },
+        { "settings.language.code", new[] { "EN", "VI" } },
+
+        { "fx.quad",            new[] { "4 lines!", "Xoá 4 hàng!" } },
+        { "fx.combo",           new[] { "Combo x{0}", "Combo x{0}" } },
+        { "fx.level",           new[] { "Level {0}", "Cấp {0}" } },
+
+        { "gameover.title",     new[] { "Game Over!", "Thua rồi!" } },
+        { "gameover.score",     new[] { "Your score", "Điểm của bạn" } },
+        { "pause.title",        new[] { "Paused", "Tạm dừng" } },
+
+        { "mode.title",         new[] { "Select Play Mode", "Chọn chế độ chơi" } },
+        { "mode.easy",          new[] { "2D EASY", "2D DỄ" } },
+        { "mode.easy.desc",     new[] { "Classic pace", "Nhịp chơi cổ điển" } },
+        { "mode.hard",          new[] { "2D HARD", "2D KHÓ" } },
+        { "mode.hard.desc",     new[] { "More shapes, faster, double score", "Nhiều hình hơn, nhanh hơn, điểm x2" } },
+        { "mode.ar",            new[] { "AR MODE", "CHẾ ĐỘ AR" } },
+        { "mode.ar.desc",       new[] { "Play on your table or floor", "Chơi trên bàn hoặc sàn nhà" } },
+
+        { "arinfo.title",       new[] { "How to play", "Cách chơi" } },
+        { "arinfo.step1",       new[] { "1. Slowly scan the floor or a table", "1. Quét chậm sàn nhà hoặc mặt bàn" } },
+        { "arinfo.step2",       new[] { "2. Aim at a spot, tap Play to place the board", "2. Ngắm vị trí, bấm Play để đặt bàn chơi" } },
+        { "arinfo.step3",       new[] { "3. Tap Play again to start", "3. Bấm Play lần nữa để bắt đầu" } },
+        { "arinfo.step4",       new[] { "Drag to move, tap to rotate, swipe down to drop, swipe up to hold",
+                                        "Kéo để di chuyển, chạm để xoay, vuốt xuống để thả, vuốt lên để giữ" } },
+
+        { "ar.scan",            new[] { "Move your device slowly to scan the floor or a table", "Di chuyển máy từ từ để quét sàn hoặc mặt bàn" } },
+        { "ar.found",           new[] { "Surface found!", "Đã tìm thấy mặt phẳng!" } },
+        { "ar.aim",             new[] { "Aim at the highlighted area and tap Play", "Ngắm vào vùng sáng rồi bấm Play" } },
+        { "ar.placed",          new[] { "Board placed!", "Đã đặt bàn chơi!" } },
+    };
+
+    public static event Action Changed;
+
+    private static Language? current;
+
+    public static Language Current
+    {
+        get
+        {
+            if (current == null)
+                current = LoadLanguage();
+            return current.Value;
+        }
+    }
+
+    public static string Get(string key)
+    {
+        if (Table.TryGetValue(key, out string[] texts))
+            return texts[(int)Current];
+
+        Debug.LogWarning("[Localization] Missing key: " + key);
+        return key;
+    }
+
+    // Every translation, used to pre-render the font's glyphs.
+    public static IEnumerable<string> AllTexts()
+    {
+        foreach (string[] texts in Table.Values)
+            foreach (string text in texts)
+                yield return text;
+    }
+
+    public static void Toggle()
+    {
+        Set(Current == Language.English ? Language.Vietnamese : Language.English);
+    }
+
+    public static void Set(Language language)
+    {
+        current = language;
+        PlayerPrefs.SetInt(PrefKey, (int)language);
+        PlayerPrefs.Save();
+        Changed?.Invoke();
+    }
+
+    // First launch follows the device language.
+    private static Language LoadLanguage()
+    {
+        Language fallback = Application.systemLanguage == SystemLanguage.Vietnamese
+            ? Language.Vietnamese
+            : Language.English;
+
+        int saved = PlayerPrefs.GetInt(PrefKey, (int)fallback);
+        return Enum.IsDefined(typeof(Language), saved) ? (Language)saved : fallback;
+    }
+}

@@ -3,7 +3,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 // Player controls via the Input System. Pointer gestures react while the finger is still down:
-// drag sideways to move one column per step, drag down to drop, tap to rotate.
+// drag sideways to move one column per step, swipe down to hard drop, swipe up to hold,
+// tap anywhere to rotate clockwise.
 // Keyboard shortcuts are kept for desktop testing.
 public class PlayerInputManager : MonoBehaviour
 {
@@ -21,7 +22,7 @@ public class PlayerInputManager : MonoBehaviour
 
     void Update()
     {
-        if (!isActive || Managers.Game.currentShape == null)
+        if (!CanControl())
         {
             tracking = false;
             return;
@@ -32,23 +33,39 @@ public class PlayerInputManager : MonoBehaviour
             ReadPointer();
     }
 
+    // Only while actually playing: not paused, not on game over, no popup on screen.
+    public bool CanControl()
+    {
+        return isActive &&
+               Managers.Game.currentShape != null &&
+               Managers.Game.isGameActive &&
+               Managers.Game.State is GamePlayState &&
+               !Managers.UI.IsPopupOpen;
+    }
+
     private void ReadKeyboard()
     {
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
             return;
 
-        if (keyboard.aKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame)
-            Rotate(false);
-        else if (keyboard.dKey.wasPressedThisFrame)
-            Rotate(true);
+        if (keyboard.cKey.wasPressedThisFrame || keyboard.leftShiftKey.wasPressedThisFrame)
+        {
+            Hold();
+            return;
+        }
+
+        if (keyboard.upArrowKey.wasPressedThisFrame || keyboard.xKey.wasPressedThisFrame)
+            Rotate();
 
         if (keyboard.leftArrowKey.wasPressedThisFrame)
             Move(Vector2.left);
         else if (keyboard.rightArrowKey.wasPressedThisFrame)
             Move(Vector2.right);
         else if (keyboard.downArrowKey.wasPressedThisFrame)
-            Drop();
+            SoftDrop();
+        else if (keyboard.spaceKey.wasPressedThisFrame)
+            HardDrop();
     }
 
     private void ReadPointer()
@@ -94,13 +111,19 @@ public class PlayerInputManager : MonoBehaviour
             gestureUsed = true;
         }
 
+        if (gestureUsed)
+            return; // already moving sideways: no accidental drop or hold
+
         Vector2 delta = position - pressPosition;
-        bool mostlyDown = -delta.y > Mathf.Abs(delta.x) * 2f;
-        if (mostlyDown && -delta.y >= Screen.width * DropFraction)
-        {
-            Drop();
-            tracking = false;
-        }
+        bool vertical = Mathf.Abs(delta.y) > Mathf.Abs(delta.x) * 2f;
+        if (!vertical || Mathf.Abs(delta.y) < Screen.width * DropFraction)
+            return;
+
+        tracking = false;
+        if (delta.y < 0f)
+            HardDrop();
+        else
+            Hold();
     }
 
     private void EndGesture(Vector2 position)
@@ -110,12 +133,12 @@ public class PlayerInputManager : MonoBehaviour
         bool isTap = !gestureUsed &&
                      (position - pressPosition).magnitude <= Screen.width * TapSlopFraction;
         if (isTap)
-            Rotate(pressPosition.x >= Screen.width / 2f);
+            Rotate();
     }
 
-    private static void Rotate(bool clockwise)
+    private static void Rotate()
     {
-        Managers.Game.currentShape.movementController.RotateClockWise(clockwise);
+        Managers.Game.currentShape.movementController.RotateClockwise();
     }
 
     private static void Move(Vector2 direction)
@@ -123,9 +146,19 @@ public class PlayerInputManager : MonoBehaviour
         Managers.Game.currentShape.movementController.MoveHorizontal(direction);
     }
 
-    private void Drop()
+    private static void SoftDrop()
+    {
+        Managers.Game.currentShape.movementController.InstantFall();
+    }
+
+    private void HardDrop()
     {
         isActive = false;
-        Managers.Game.currentShape.movementController.InstantFall();
+        Managers.Game.currentShape.movementController.HardDrop();
+    }
+
+    private static void Hold()
+    {
+        Managers.Spawner.Hold();
     }
 }

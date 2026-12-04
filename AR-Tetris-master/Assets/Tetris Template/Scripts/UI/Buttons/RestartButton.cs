@@ -10,8 +10,7 @@ public class RestartButton : MonoBehaviour {
         Managers.Audio.PlayUIClick();
         Managers.Grid.ClearBoard();
         Managers.Score.ResetCurrentScore();
-        Destroy(SpawnManager.next);
-        SpawnManager.isFirst = true;
+        SpawnManager.ResetForNewGame();
         Managers.Game.isGameActive = false;
         Managers.Game.SetState(typeof(GamePlayState));
         Managers.UI.inGameUI.gameOverPopUp.SetActive(false);

@@ -1,51 +1,72 @@
-
 using UnityEngine;
-using System.Collections;
+using TMPro;
 using UnityEngine.UI;
 
 public class MainMenu : MonoBehaviour
 {
-    public Text tetrisLogoText;
+    private const string PausedKey = "pause.title";
+
+    public TMP_Text tetrisLogoText;
     public GameObject menuButtons;
     public GameObject restartButton;
     public GameObject quitButton;
 
     public HorizontalLayoutGroup layout;
 
+    [Tooltip("Extra objects shown only with the menu (e.g. the AR info button).")]
+    public GameObject[] menuOnly;
+
+    private LocalizedText logoKey;
+    private string titleKey;
+
     void Awake()
     {
         layout = GetComponent<HorizontalLayoutGroup>();
+        logoKey = tetrisLogoText != null ? tetrisLogoText.GetComponent<LocalizedText>() : null;
+        if (logoKey != null)
+            titleKey = logoKey.Key;
     }
 
     void OnEnable()
-	{
+    {
         tetrisLogoText.enabled = true;
-        menuButtons.SetActive (true);   
+        menuButtons.SetActive(true);
+        SetMenuOnly(true);
     }
 
-	void OnDisable()
-	{
-		tetrisLogoText.enabled = false;
-		menuButtons.SetActive (false); 
+    void OnDisable()
+    {
+        tetrisLogoText.enabled = false;
+        menuButtons.SetActive(false);
+        SetMenuOnly(false);
     }
 
-    public void DisableMenuButtons ()
-	{
-		menuButtons.SetActive (false);
-	}
+    private void SetMenuOnly(bool visible)
+    {
+        if (menuOnly == null)
+            return;
+        foreach (GameObject go in menuOnly)
+            if (go != null)
+                go.SetActive(visible);
+    }
+
+    // The title reads "Paused" while a game is in progress.
+    public void ShowPaused(bool paused)
+    {
+        if (logoKey != null && !string.IsNullOrEmpty(titleKey))
+            logoKey.SetKey(paused ? PausedKey : titleKey);
+    }
+
+    public void DisableMenuButtons()
+    {
+        menuButtons.SetActive(false);
+    }
 
     public void MainMenuStartAnimation()
     {
-        //menuButtons.GetComponent<RectTransform>().DOAnchorPosY(-850, 1, true);
-        //tetrisLogoText.GetComponent<RectTransform>().DOAnchorPosY(650, 1, true);
     }
 
     public void MainMenuEndAnimation()
     {
-        //menuButtons.GetComponent<RectTransform>().DOAnchorPosY(-1450, 0.3f, true);
-        //tetrisLogoText.GetComponent<RectTransform>().DOAnchorPosY(1200, 0.3f, true);
     }
-
-
 }
-

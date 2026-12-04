@@ -1,6 +1,7 @@
 ﻿
 using UnityEngine;
 using System.Collections;
+using System.Collections.Generic;
 
 
 [System.Serializable]
@@ -18,61 +19,135 @@ public class GridManager : MonoBehaviour
         return ((int)pos.x >= 0 && (int)pos.x < 10 && (int)pos.y >= 0);
     }
 
+    // Points for clearing 1..4 rows at once (hard mode doubles them).
+    private static readonly int[] LinePoints = { 100, 250, 400, 800 };
+    private const int ComboBonus = 50;          // per step of the chain
+    private const float FlashSeconds = 0.28f;
+
+    private static readonly Color FlashColor = new Color(1f, 1f, 1f);
+    private static readonly Color QuadColor = new Color(0.98f, 0.75f, 0.14f);
+    private static readonly Color ComboColor = new Color(0.22f, 0.74f, 0.97f);
+    private static readonly Color LevelColor = new Color(0.13f, 0.77f, 0.37f);
+
+    private int chain; // shapes in a row that cleared at least one line
+
     public void PlaceShape()
     {
-        int y = 0;
-
-        StartCoroutine(DeleteRows(y));
-
+        StartCoroutine(DeleteRows());
     }
 
-    IEnumerator DeleteRows(int k)
+    IEnumerator DeleteRows()
     {
-        int combo = 0;
-        int score = 0;
-        for (int y = k; y < 20; ++y)
-        {
+        var full = new List<int>();
+        for (int y = 0; y < 20; ++y)
             if (IsRowFull(y))
+                full.Add(y);
+
+        if (full.Count > 0)
+        {
+            chain++;
+            Managers.Audio.PlayLineClearSound();
+            Haptics.Medium();
+            GameFeedback.Current?.BurstRows(full);
+            yield return FlashRows(full);
+
+            // The board may have been cleared meanwhile (restart / quit).
+            if (!Managers.Game.isGameActive)
+                yield break;
+
+            // Top row first, so the indices of the rows below stay valid.
+            for (int i = full.Count - 1; i >= 0; i--)
             {
-                DeleteRow(y);
-                DecreaseRowsAbove(y + 1);
-                --y;
-                ++combo;
-                Managers.Audio.PlayLineClearSound();
-                yield return new WaitForSeconds(0.2f);
+                if (!IsRowFull(full[i]))
+                    continue;
+                DeleteRow(full[i]);
+                DecreaseRowsAbove(full[i] + 1);
             }
+
+            AwardLines(full);
         }
-        if (combo == 1)
+        else
         {
-            score = 100;
-        } else if (combo == 2)
-        {
-            score = 250;
-        } else if (combo == 3)
-        {
-            score = 400;
-        } else if (combo == 4)
-        {
-            score = 800;
-        }
-        if (GameManager.difficulty == 0)
-        {
-            Managers.Score.OnScore(score);
-        } else
-        {
-            Managers.Score.OnScore(2 * score);
+            chain = 0;
         }
 
         foreach (Transform t in Managers.Game.blockHolder)
             if (t.childCount <= 1)
-            {
                 Destroy(t.gameObject);
-            }
 
         //New shape will be spawned
         Managers.Spawner.Spawn();
+    }
 
-        yield break;
+    private void AwardLines(List<int> rows)
+    {
+        int lines = rows.Count;
+        int points = LinePoints[Mathf.Min(lines, LinePoints.Length) - 1] +
+                     Mathf.Max(0, lines - LinePoints.Length) * 200 +
+                     (chain - 1) * ComboBonus;
+        if (GameManager.difficulty == 1)
+            points *= 2;
+
+        int levelBefore = FallSpeed.Level(Managers.Score.currentScore);
+        Managers.Score.OnScore(points);
+        int levelAfter = FallSpeed.Level(Managers.Score.currentScore);
+
+        GameFeedback feedback = GameFeedback.Current;
+        if (feedback == null)
+            return;
+
+        float middle = 0f;
+        foreach (int y in rows)
+            middle += y;
+        feedback.ShowPoints(points, middle / lines);
+
+        var message = new List<string>();
+        if (lines >= 4)
+        {
+            message.Add(Colored(Localization.Get("fx.quad"), QuadColor));
+            Haptics.Heavy();
+        }
+        if (chain >= 2)
+            message.Add(Colored(string.Format(Localization.Get("fx.combo"), chain), ComboColor));
+        if (levelAfter > levelBefore)
+            message.Add(Colored(string.Format(Localization.Get("fx.level"), levelAfter + 1), LevelColor));
+        if (message.Count > 0)
+            feedback.Announce(string.Join("\n", message));
+    }
+
+    private static string Colored(string text, Color color)
+    {
+        return "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + text + "</color>";
+    }
+
+    // Cleared blocks flash white, swell a little, then shrink away.
+    private IEnumerator FlashRows(List<int> rows)
+    {
+        var blocks = new List<Transform>();
+        var scales = new List<Vector3>();
+        foreach (int y in rows)
+        {
+            for (int x = 0; x < 10; ++x)
+            {
+                Transform block = gameGridcol[x].row[y];
+                if (block == null)
+                    continue;
+                blocks.Add(block);
+                scales.Add(block.localScale);
+                if (block.TryGetComponent(out Renderer renderer))
+                    Block3DView.Tint(renderer, FlashColor);
+            }
+        }
+
+        for (float t = 0f; t < FlashSeconds; t += Time.deltaTime)
+        {
+            float k = t / FlashSeconds;
+            float size = k < 0.3f ? Mathf.Lerp(1f, 1.15f, k / 0.3f) : Mathf.Lerp(1.15f, 0f, (k - 0.3f) / 0.7f);
+            for (int i = 0; i < blocks.Count; i++)
+                if (blocks[i] != null)
+                    blocks[i].localScale = scales[i] * size;
+            yield return null;
+        }
     }
 
     public bool IsRowFull(int y)
@@ -136,6 +211,43 @@ public class GridManager : MonoBehaviour
         return true;
     }
 
+    // Rows the shape can still fall before it lands (0 = resting on something).
+    public int DropDistance(Transform obj)
+    {
+        int distance = 0;
+        while (distance < 20 && CanShift(obj, distance + 1))
+            distance++;
+        return distance;
+    }
+
+    private bool CanShift(Transform obj, int down)
+    {
+        foreach (Transform child in obj)
+        {
+            if (!child.CompareTag("Block"))
+                continue;
+
+            Vector2 v = Vector2Extension.roundVec2(child.position);
+            v.y -= down;
+            if (!InsideBorder(v) || v.y < 0)
+                return false;
+
+            Transform cell = (int)v.y < 20 ? gameGridcol[(int)v.x].row[(int)v.y] : null;
+            if (cell != null && cell.parent != obj)
+                return false;
+        }
+        return true;
+    }
+
+    // Forgets every cell the shape occupies (used when the shape is put on hold).
+    public void RemoveShape(Transform obj)
+    {
+        for (int y = 0; y < 20; y++)
+            for (int x = 0; x < 10; x++)
+                if (gameGridcol[x].row[y] != null && gameGridcol[x].row[y].parent == obj)
+                    gameGridcol[x].row[y] = null;
+    }
+
     public void UpdateGrid(Transform obj)
     {
         for (int y = 0; y < 20; y++)
@@ -162,6 +274,8 @@ public class GridManager : MonoBehaviour
 
     public void ClearBoard()
     {
+        chain = 0;
+        StopAllCoroutines();
         for (int y = 0; y < 20; y++)
         {
             for (int x = 0; x < 10; x++)

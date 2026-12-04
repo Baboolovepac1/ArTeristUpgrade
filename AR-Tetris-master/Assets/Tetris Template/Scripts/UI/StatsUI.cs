@@ -1,13 +1,13 @@
 
 using UnityEngine;
 using System.Collections;
-using UnityEngine.UI;
+using TMPro;
 
 public class StatsUI : MonoBehaviour {
 
-    public Text highScore;
-    public Text timeSpent;
-    public Text numberOfGames;
+    public TMP_Text highScore;
+    public TMP_Text timeSpent;
+    public TMP_Text numberOfGames;
 
     public void ClearStats()
     {
@@ -32,7 +32,7 @@ public class StatsUI : MonoBehaviour {
     }
 
     // Some popups reuse this component without every label assigned.
-    private static void SetText(Text label, string value)
+    private static void SetText(TMP_Text label, string value)
     {
         if (label != null)
             label.text = value;

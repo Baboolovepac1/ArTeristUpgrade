@@ -46,7 +46,6 @@ public class ContinueButton : MonoBehaviour
         Managers.Game.SetState(typeof(GamePlayState));
 
         // On a fresh game the preview is created only after the camera zoom finishes.
-        if (SpawnManager.next != null)
-            SpawnManager.next.SetActive(true);
+        SpawnManager.SetPreviewsVisible(true);
     }
 }

@@ -11,6 +11,7 @@ public class GamePlayState : _StatesBase {
         Managers.UI.panel.SetActive(false);
         Managers.UI.ActivateUI(Menus.INGAME);
 
+        SpawnManager.SetPreviewsVisible(true); // hidden while paused
         gamePlayDuration = Time.time;
         Managers.Cam.ZoomIn();
         // Debug.Log ("<color=green>Gameplay State</color> OnActive");	
