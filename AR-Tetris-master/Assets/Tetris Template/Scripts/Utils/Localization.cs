@@ -16,7 +16,7 @@ public static class Localization
     // Each entry lists the text per Language, in enum order.
     private static readonly Dictionary<string, string[]> Table = new Dictionary<string, string[]>
     {
-        { "logo.2d",            new[] { "<color=#38BDF8>AR</color> TETRIS", "<color=#38BDF8>AR</color> TETRIS" } },
+        { "logo.2d",            new[] { "<color=#22D3EE>AR</color> TETRIS", "<color=#22D3EE>AR</color> TETRIS" } },
         { "logo.ar",            new[] { "AR MODE", "CHẾ ĐỘ AR" } },
 
         { "hud.score",          new[] { "Score", "Điểm" } },
@@ -36,6 +36,18 @@ public static class Localization
         { "settings.vibration.off", new[] { "Vibration\nOff", "Rung\nTắt" } },
         { "settings.language",  new[] { "Language\nEnglish", "Ngôn ngữ\nTiếng Việt" } },
         { "settings.language.code", new[] { "EN", "VI" } },
+        { "settings.blocks.3d", new[] { "Blocks\n3D", "Khối\n3D" } },
+        { "settings.blocks.2d", new[] { "Blocks\n2D", "Khối\n2D" } },
+
+        { "menu.play",          new[] { "Play", "Chơi" } },
+        { "menu.resume",        new[] { "Resume", "Tiếp tục" } },
+        { "menu.restart",       new[] { "Restart", "Chơi lại" } },
+        { "menu.home",          new[] { "Main menu", "Về menu" } },
+        { "menu.classic",       new[] { "Classic", "Cổ điển" } },
+        { "menu.arcade",        new[] { "Arcade", "Arcade" } },
+        { "menu.settings",      new[] { "Settings", "Cài đặt" } },
+        { "menu.stats",         new[] { "Profile", "Hồ sơ" } },
+        { "menu.info",          new[] { "Guide", "Hướng dẫn" } },
 
         { "fx.multi",           new[] { "{0} in 1!", "{0} in 1!" } },
         { "fx.combo",           new[] { "Combo x{0}", "Combo x{0}" } },
@@ -57,9 +69,13 @@ public static class Localization
         { "quit.leave",         new[] { "Leave", "Rời đi" } },
         { "mode.title",         new[] { "Select Play Mode", "Chọn chế độ chơi" } },
         { "mode.easy",          new[] { "Easy", "Dễ" } },
-        { "mode.easy.desc",     new[] { "Classic pace", "Nhịp cổ điển" } },
+        { "mode.easy.desc",     new[] { "Relaxed", "Thong thả" } },
+        { "mode.normal",        new[] { "Normal", "Thường" } },
+        { "mode.normal.desc",   new[] { "x1.5 points", "Điểm x1.5" } },
         { "mode.hard",          new[] { "Hard", "Khó" } },
-        { "mode.hard.desc",     new[] { "Faster, x2 points", "Nhanh hơn, điểm x2" } },
+        { "mode.hard.desc",     new[] { "x2 points", "Điểm x2" } },
+        { "mode.classic.title", new[] { "Classic", "Cổ điển" } },
+        { "mode.arcade.title",  new[] { "Arcade", "Arcade" } },
         { "mode.sprint",        new[] { "Sprint 40", "Đua 40" } },
         { "mode.sprint.desc",   new[] { "40 lines, timed", "40 hàng, tính giờ" } },
         { "mode.zen",           new[] { "Zen", "Thư giãn" } },

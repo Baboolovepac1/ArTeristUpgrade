@@ -10,7 +10,7 @@ using UnityEngine.UI;
 // One-off redesign of both scenes: dark modern theme, crisp high-res sprites, a top HUD bar,
 // card popups with close buttons and a modal dimmer, and the AR scanning UI.
 // Everything is created as regular scene objects, so it can be tweaked in the Inspector afterwards.
-public static class UIRedesign
+public static partial class UIRedesign
 {
     private const string SpriteFolder = "Assets/Tetris Template/Sprites/UI/";
     private const string MaterialFolder = "Assets/Tetris Template/Materials";
@@ -254,7 +254,7 @@ public static class UIRedesign
             if (Get<PressScale>(button.transform) == null)
                 button.gameObject.AddComponent<PressScale>();
 
-        foreach (string card in new[] { "Settings", "PlayerStats", "GameOver", "Difficulty", "ARinfo", QuitConfirmMarker })
+        foreach (string card in new[] { "Settings", "PlayerStats", "GameOver", "Difficulty", "ArcadeSelect", "ARinfo", QuitConfirmMarker })
         {
             Transform t = popup.Find(card);
             if (t != null && Get<PopupAnimator>(t) == null)
@@ -333,10 +333,6 @@ public static class UIRedesign
             plate.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             plate.transform.localScale = new Vector3(16f / glowSize.x, 6f / glowSize.y, 1f);
         }
-        else
-        {
-            BuildMenuBackdrop(root.transform, z + 3f);
-        }
         EditorUtility.SetDirty(effects);
     }
 
@@ -347,31 +343,6 @@ public static class UIRedesign
             if (!t.gameObject.activeSelf)
                 return false;
         return true;
-    }
-
-    // A handful of faint squares that drift up behind the board in the 2D menu.
-    private static void BuildMenuBackdrop(Transform parent, float z)
-    {
-        Transform backdrop = parent.Find("MenuBackdrop");
-        if (backdrop == null)
-        {
-            backdrop = new GameObject("MenuBackdrop").transform;
-            backdrop.SetParent(parent, false);
-        }
-        var floating = Get<FloatingBlocks>(backdrop) ?? backdrop.gameObject.AddComponent<FloatingBlocks>();
-        Color[] colors = { Accent, Purple, Green, Amber, Blue, Red };
-        var random = new System.Random(7);
-        floating.blocks = new SpriteRenderer[12];
-        for (int i = 0; i < floating.blocks.Length; i++)
-        {
-            SpriteRenderer block = SpriteChild(backdrop, "Block" + i, "ui_cell", colors[i % colors.Length], -10);
-            float size = 1.2f + (float)random.NextDouble() * 1.8f;
-            block.transform.localPosition = new Vector3(-8f + (float)random.NextDouble() * 26f, -6f + (float)random.NextDouble() * 32f, z);
-            block.transform.localRotation = Quaternion.Euler(0f, 0f, (float)random.NextDouble() * 40f - 20f);
-            block.transform.localScale = Vector3.one * size;
-            floating.blocks[i] = block;
-        }
-        EditorUtility.SetDirty(floating);
     }
 
     private static LineRenderer Line(Transform parent, string name, Material material, float width, Color color,
@@ -470,9 +441,10 @@ public static class UIRedesign
             importer.alphaIsTransparency = true;
             importer.filterMode = FilterMode.Bilinear;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.maxTextureSize = 512;
-            importer.spriteBorder = Path.GetFileName(path).StartsWith("ui_rounded")
-                ? new Vector4(80f, 80f, 80f, 80f)
+            string fileName = Path.GetFileName(path);
+            importer.maxTextureSize = fileName.StartsWith("bg_") ? 2048 : 512;
+            importer.spriteBorder = fileName.StartsWith("ui_rounded") ? new Vector4(80f, 80f, 80f, 80f)
+                : fileName.StartsWith("ui_neon") ? new Vector4(48f, 48f, 48f, 48f)
                 : Vector4.zero;
             importer.SaveAndReimport();
         }

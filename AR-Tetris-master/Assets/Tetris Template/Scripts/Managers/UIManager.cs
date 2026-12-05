@@ -51,11 +51,6 @@ public class UIManager : MonoBehaviour
         inGameUI.InGameUIStartAnimation();
     }
 
-    void Start()
-    {
-        QuitGameButton.OpenPendingModeSelection();
-    }
-
     void Update()
     {
         bool open = IsPopupOpen;
@@ -127,6 +122,13 @@ public class UIManager : MonoBehaviour
         // Restart only makes sense mid-game. Home is also the way back from the AR scene.
         SetActiveIfPresent(mainMenu.restartButton, inGame);
         SetActiveIfPresent(mainMenu.quitButton, inGame || !QuitGameButton.IsInLobby);
+
+        // Lobby: Classic / Arcade / AR start something new; Play resumes (or places the AR board).
+        bool lobbyStart = !inGame && QuitGameButton.IsInLobby;
+        SetActiveIfPresent(mainMenu.playButton, !lobbyStart);
+        SetActiveIfPresent(mainMenu.classicButton, lobbyStart);
+        SetActiveIfPresent(mainMenu.arcadeButton, lobbyStart);
+        SetActiveIfPresent(mainMenu.arButton, lobbyStart);
         mainMenu.ShowPaused(inGame);
     }
 

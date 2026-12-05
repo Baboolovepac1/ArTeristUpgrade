@@ -122,7 +122,7 @@ public class SpawnManager : MonoBehaviour
         {
             for (int s = 0; s < StandardShapes; s++)
                 bag.Add(s);
-            if (GameManager.difficulty == 1 && shapeTypes.Length > StandardShapes)
+            if (Difficulty.ExtraShapes(GameManager.difficulty) && shapeTypes.Length > StandardShapes)
                 bag.Add(Random.Range(StandardShapes, shapeTypes.Length));
 
             for (int s = bag.Count - 1; s > 0; s--)

@@ -19,7 +19,7 @@ public class GridManager : MonoBehaviour
         return ((int)pos.x >= 0 && (int)pos.x < 10 && (int)pos.y >= 0);
     }
 
-    // Points for clearing 1..4 rows at once (hard mode doubles them). Clearing rows together
+    // Points for clearing 1..4 rows at once (normal x1.5, hard x2). Clearing rows together
     // always beats clearing them one by one with a combo (2 singles = 250, 4 singles = 700).
     private static readonly int[] LinePoints = { 100, 300, 600, 1200 };
     private const int ExtraLinePoints = 400;    // each row beyond 4 (only with the hard mode shapes)
@@ -94,8 +94,7 @@ public class GridManager : MonoBehaviour
         int points = LinePoints[Mathf.Min(lines, LinePoints.Length) - 1] +
                      Mathf.Max(0, lines - LinePoints.Length) * ExtraLinePoints +
                      (chain - 1) * ComboBonus;
-        if (GameManager.difficulty == 1)
-            points *= 2;
+        points = Mathf.RoundToInt(points * Difficulty.PointScale(GameManager.difficulty));
 
         int levelBefore = FallSpeed.Level(Managers.Score.currentScore);
         Managers.Score.OnScore(points);

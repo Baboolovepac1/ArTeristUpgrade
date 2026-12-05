@@ -2,7 +2,7 @@
 
 public class GameManager : MonoBehaviour
 {
-    public static int difficulty = 0; // 0 for easy, 1 for hard
+    public static int difficulty = Difficulty.Easy; // see Difficulty
     public static int difficultyTemp = 0;
 
     public bool isGameActive;
@@ -35,7 +35,7 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
-        Time.timeScale = (difficulty == 1) ? 2 : 1;
+        Time.timeScale = Difficulty.TimeScale(difficulty);
 
         if (currentState != null)
             currentState.OnUpdate();

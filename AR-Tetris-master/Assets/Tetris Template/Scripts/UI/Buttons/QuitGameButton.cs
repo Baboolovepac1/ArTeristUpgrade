@@ -8,7 +8,6 @@ public class QuitGameButton : MonoBehaviour
     public const int LobbySceneIndex = 0;
 
     // Set before loading the lobby so it opens mode selection on arrival.
-    private static bool openModeSelectionOnLoad;
 
     public static bool IsInLobby => SceneManager.GetActiveScene().buildIndex == LobbySceneIndex;
 
@@ -37,7 +36,6 @@ public class QuitGameButton : MonoBehaviour
     {
         if (!IsInLobby)
         {
-            openModeSelectionOnLoad = true;
             SceneManager.LoadScene(LobbySceneIndex);
             return;
         }
@@ -48,17 +46,12 @@ public class QuitGameButton : MonoBehaviour
         Managers.Game.currentShape = null;
         Managers.Game.isGameActive = false;
 
+        // Back to the main menu, where Classic / Arcade / AR start the next game.
+        GameObject gameOver = Managers.UI.popUps.gameOverPopUp;
+        if (gameOver != null && gameOver.activeSelf)
+            Managers.UI.ClosePopup(gameOver);
+        if (!(Managers.Game.State is MenuState))
+            Managers.Game.SetState(typeof(MenuState));
         Managers.UI.MainMenuArrange();
-        Managers.UI.popUps.ActivateDifficultyPopUp();
-    }
-
-    // Called by the lobby UI once it is ready.
-    public static void OpenPendingModeSelection()
-    {
-        if (!openModeSelectionOnLoad)
-            return;
-
-        openModeSelectionOnLoad = false;
-        Managers.UI.popUps.ActivateDifficultyPopUp();
     }
 }

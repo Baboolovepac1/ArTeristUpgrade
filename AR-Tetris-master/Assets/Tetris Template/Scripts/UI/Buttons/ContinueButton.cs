@@ -15,24 +15,42 @@ public class ContinueButton : MonoBehaviour
             Managers.Game.SetState(typeof(GamePlayState));
     }
 
+    // Main menu: Classic opens the difficulty card, Arcade the Sprint / Zen card.
+    public void OnClickClassicButton()
+    {
+        Managers.Audio.PlayUIClick();
+        Managers.UI.popUps.ActivateDifficultyPopUp();
+    }
+
+    public void OnClickArcadeButton()
+    {
+        Managers.Audio.PlayUIClick();
+        Managers.UI.popUps.ActivateArcadePopUp();
+    }
+
     public void OnClickContinueButton()
     {
-        StartWithDifficulty(0, GameMode.Classic);
+        StartWithDifficulty(Difficulty.Easy, GameMode.Classic);
+    }
+
+    public void OnClickContinueNormalButton()
+    {
+        StartWithDifficulty(Difficulty.Normal, GameMode.Classic);
     }
 
     public void OnClickContinueHardButton()
     {
-        StartWithDifficulty(1, GameMode.Classic);
+        StartWithDifficulty(Difficulty.Hard, GameMode.Classic);
     }
 
     public void OnClickSprintButton()
     {
-        StartWithDifficulty(0, GameMode.Sprint);
+        StartWithDifficulty(Difficulty.Easy, GameMode.Sprint);
     }
 
     public void OnClickZenButton()
     {
-        StartWithDifficulty(0, GameMode.Zen);
+        StartWithDifficulty(Difficulty.Easy, GameMode.Zen);
     }
 
     // AR: the first press places the board, the next one picks a mode (or resumes a paused game).
@@ -58,7 +76,10 @@ public class ContinueButton : MonoBehaviour
 
     private void StartWithDifficulty(int difficulty, GameMode mode)
     {
-        Managers.UI.popUps.DeactivateDifficultyPopUp();
+        PopUp popUps = Managers.UI.popUps;
+        popUps.DeactivateDifficultyPopUp();
+        if (popUps.arcadePopUp != null && popUps.arcadePopUp.activeSelf)
+            popUps.DeactivateArcadePopUp();
         Managers.Audio.PlayUIClick();
         GameManager.difficulty = difficulty;
         GameModes.Current = mode;

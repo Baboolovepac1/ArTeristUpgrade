@@ -45,6 +45,13 @@ public static class AutoProjectFixes
         if (!UITextUpgrade.IsNeeded() && !UIRedesign.IsNeeded() && !UIRedesign.IsModesUINeeded() && UIRedesign.IsPolishUINeeded())
             UIRedesign.RunPolishUI();
 
+        if (!UITextUpgrade.IsNeeded() && !UIRedesign.IsNeeded() && !UIRedesign.IsModesUINeeded() && !UIRedesign.IsPolishUINeeded()
+            && UIRedesign.IsNeonUINeeded())
+            UIRedesign.RunNeonUI();
+
+        if (!UIRedesign.IsNeonUINeeded() && UIRedesign.IsPixelFontSwapNeeded())
+            UIRedesign.RunPixelFontSwap();
+
         // Last, because it may restart the editor.
         if (InputSystemSetup.IsNeeded())
             InputSystemSetup.Configure();

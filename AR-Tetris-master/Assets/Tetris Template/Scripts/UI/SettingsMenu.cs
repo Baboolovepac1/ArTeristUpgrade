@@ -10,10 +10,34 @@ public class SettingsMenu : MonoBehaviour
     public GameObject vibrationOffIcon;
     public LocalizedText vibrationLabel;
 
+    public GameObject blocks3DIcon;
+    public GameObject blocks2DIcon;
+    public LocalizedText blocksLabel;
+
     void OnEnable()
     {
         RefreshSound();
         RefreshVibration();
+        RefreshBlocks();
+    }
+
+    // 3D rounded cubes or flat 2D tiles.
+    public void ToggleBlockStyle()
+    {
+        Managers.Audio.PlayUIClick();
+        Block3DView.Flat = !Block3DView.Flat;
+        RefreshBlocks();
+    }
+
+    private void RefreshBlocks()
+    {
+        bool flat = Block3DView.Flat;
+        if (blocks3DIcon != null)
+            blocks3DIcon.SetActive(!flat);
+        if (blocks2DIcon != null)
+            blocks2DIcon.SetActive(flat);
+        if (blocksLabel != null)
+            blocksLabel.SetKey(flat ? "settings.blocks.2d" : "settings.blocks.3d");
     }
 
     public void ToggleVibration()

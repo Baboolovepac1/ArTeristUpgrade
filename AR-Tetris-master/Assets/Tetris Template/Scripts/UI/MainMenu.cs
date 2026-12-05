@@ -10,8 +10,15 @@ public class MainMenu : MonoBehaviour
     public GameObject menuButtons;
     public GameObject restartButton;
     public GameObject quitButton;
+    [Tooltip("Resume (2D, paused) or Play (AR).")]
+    public GameObject playButton;
+    public LocalizedText playLabel;
+    [Tooltip("Lobby only, before a game starts.")]
+    public GameObject classicButton;
+    public GameObject arcadeButton;
+    public GameObject arButton;
 
-    public HorizontalLayoutGroup layout;
+    public LayoutGroup layout;
 
     [Tooltip("Extra objects shown only with the menu (e.g. the AR info button).")]
     public GameObject[] menuOnly;
@@ -21,7 +28,7 @@ public class MainMenu : MonoBehaviour
 
     void Awake()
     {
-        layout = GetComponent<HorizontalLayoutGroup>();
+        layout = GetComponent<LayoutGroup>();
         logoKey = tetrisLogoText != null ? tetrisLogoText.GetComponent<LocalizedText>() : null;
         if (logoKey != null)
             titleKey = logoKey.Key;
@@ -55,6 +62,8 @@ public class MainMenu : MonoBehaviour
     {
         if (logoKey != null && !string.IsNullOrEmpty(titleKey))
             logoKey.SetKey(paused ? PausedKey : titleKey);
+        if (playLabel != null)
+            playLabel.SetKey(paused ? "menu.resume" : "menu.play");
     }
 
     public void DisableMenuButtons()

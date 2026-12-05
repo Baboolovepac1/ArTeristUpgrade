@@ -47,15 +47,33 @@ public class GhostPiece : MonoBehaviour
             blocks[b].gameObject.SetActive(false);
     }
 
+    void OnEnable()
+    {
+        Block3DView.StyleChanged += Restyle;
+    }
+
+    void OnDisable()
+    {
+        Block3DView.StyleChanged -= Restyle;
+    }
+
+    // Follows the 3D / 2D block look picked in Settings.
+    private void Restyle()
+    {
+        foreach (MeshRenderer block in blocks)
+            block.GetComponent<MeshFilter>().sharedMesh = Block3DView.CurrentMesh;
+    }
+
     private MeshRenderer GetBlock(int index)
     {
         while (blocks.Count <= index)
         {
             var go = new GameObject("GhostBlock");
             go.transform.SetParent(transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = RoundedCubeMesh.Shared;
+            go.AddComponent<MeshFilter>().sharedMesh = Block3DView.CurrentMesh;
             var renderer = go.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
+            renderer.sortingOrder = 3; // under flat blocks, above the grid
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             blocks.Add(renderer);

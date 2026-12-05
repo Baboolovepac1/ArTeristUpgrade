@@ -1,15 +1,13 @@
 using UnityEngine;
 
-// Faint squares drifting slowly upwards behind the board while the menu is open.
+// Faint squares drifting slowly upwards across the menu background; they wrap to the bottom.
 public class FloatingBlocks : MonoBehaviour
 {
-    public SpriteRenderer[] blocks;
-    public float speed = 0.6f;     // board units per second
-    public float maxAlpha = 0.08f;
+    public RectTransform[] blocks;
+    public float speed = 40f;      // canvas units per second
 
     private float[] drift;
     private float[] spin;
-    private float visible;
 
     void Start()
     {
@@ -18,34 +16,22 @@ public class FloatingBlocks : MonoBehaviour
         for (int i = 0; i < blocks.Length; i++)
         {
             drift[i] = Random.Range(0.5f, 1.3f);
-            spin[i] = Random.Range(-12f, 12f);
+            spin[i] = Random.Range(-10f, 10f);
         }
     }
 
     void Update()
     {
-        Camera cam = Managers.Cam != null ? Managers.Cam.main : null;
-        if (cam == null || !cam.orthographic)
-            return;
-
-        bool inMenu = Managers.Game.State is MenuState;
-        visible = Mathf.MoveTowards(visible, inMenu ? 1f : 0f, Time.unscaledDeltaTime * 2f);
-
-        float halfH = cam.orthographicSize, halfW = halfH * cam.aspect;
-        Vector3 c = cam.transform.position;
+        Rect area = ((RectTransform)transform).rect;
         for (int i = 0; i < blocks.Length; i++)
         {
-            Transform t = blocks[i].transform;
-            Vector3 p = t.position + Vector3.up * (speed * drift[i] * Time.unscaledDeltaTime);
-            if (p.y > c.y + halfH + 1.5f || p.x < c.x - halfW - 2f || p.x > c.x + halfW + 2f)
-                p = new Vector3(c.x + Random.Range(-halfW, halfW), c.y - halfH - 1.5f, p.z);
-            t.position = p;
-            t.Rotate(0f, 0f, spin[i] * Time.unscaledDeltaTime);
-
-            Color col = blocks[i].color;
-            col.a = maxAlpha * visible;
-            blocks[i].color = col;
-            blocks[i].enabled = visible > 0.001f;
+            RectTransform block = blocks[i];
+            float half = block.rect.height * 0.75f;
+            Vector2 p = block.anchoredPosition + Vector2.up * (speed * drift[i] * Time.unscaledDeltaTime);
+            if (p.y - half > area.yMax)
+                p = new Vector2(Random.Range(area.xMin, area.xMax), area.yMin - half);
+            block.anchoredPosition = p;
+            block.Rotate(0f, 0f, spin[i] * Time.unscaledDeltaTime);
         }
     }
 }
