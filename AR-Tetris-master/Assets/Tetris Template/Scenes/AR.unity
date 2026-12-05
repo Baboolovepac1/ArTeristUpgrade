@@ -3663,7 +3663,7 @@ GameObject:
   - component: {fileID: 147390414}
   - component: {fileID: 147390417}
   m_Layer: 0
-  m_Name: ZenButton
+  m_Name: PuzzleButton
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -3775,7 +3775,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 1411217711}
         m_TargetAssemblyTypeName: ContinueButton, Assembly-CSharp
-        m_MethodName: OnClickZenButton
+        m_MethodName: OnClickPuzzleButton
         m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -4304,7 +4304,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61aec8b9b39a9db41b1585b983c6f108, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
-  key: mode.zen.desc
+  key: mode.puzzle.desc
 --- !u!114 &171490796
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4325,7 +4325,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Kh\xF4ng bao gi\u1EDD thua"
+  m_text: "L\u1EA5p h\xE0ng v\xE0 c\u1ED9t"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 410b35f3119d4194facedfe2c3c13b0a, type: 2}
   m_sharedMaterial: {fileID: -6815625512588555677, guid: 410b35f3119d4194facedfe2c3c13b0a,
@@ -4353,12 +4353,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 33.600002
+  m_fontSize: 28
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 15.6
-  m_fontSizeMax: 33.600002
+  m_fontSizeMin: 13
+  m_fontSizeMax: 28
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -19356,7 +19356,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: d2878783fa8f1a6459783cef858d97f5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 62f0fd26a346fab4dbb23fdc9dfe143e, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -27428,7 +27428,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 61aec8b9b39a9db41b1585b983c6f108, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
-  key: mode.zen
+  key: mode.puzzle
 --- !u!114 &1528028580
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27449,7 +27449,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "Th\u01B0 gi\xE3n"
+  m_text: "X\u1EBFp kh\u1ED1i"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 410b35f3119d4194facedfe2c3c13b0a, type: 2}
   m_sharedMaterial: {fileID: -6815625512588555677, guid: 410b35f3119d4194facedfe2c3c13b0a,
@@ -27477,12 +27477,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 55.2
+  m_fontSize: 46
   m_fontSizeBase: 36
   m_fontWeight: 400
   m_enableAutoSizing: 1
-  m_fontSizeMin: 25.2
-  m_fontSizeMax: 55.2
+  m_fontSizeMin: 21
+  m_fontSizeMax: 46
   m_fontStyle: 16
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -39134,6 +39134,7 @@ GameObject:
   - component: {fileID: 1855689518}
   - component: {fileID: 1855689517}
   - component: {fileID: 1855689516}
+  - component: {fileID: 1855689519}
   m_Layer: 0
   m_Name: Managers
   m_TagString: Untagged
@@ -39754,6 +39755,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   main: {fileID: 632093660}
   shaker: {fileID: 0}
+--- !u!114 &1855689519
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1855689503}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f60ad91e06e8fb49b399664a69c908c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BlockPuzzle
+  ghostMaterial: {fileID: 2100000, guid: 97c80d0a9ae83234db2c1f76e610205f, type: 2}
+  ghostOpacity: 0.35
 --- !u!1001 &1864537610
 PrefabInstance:
   m_ObjectHideFlags: 0

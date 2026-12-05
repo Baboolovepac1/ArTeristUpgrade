@@ -13,6 +13,7 @@ using UnityEngine.UI;
 public static partial class UIRedesign
 {
     private const string NeonMarker = "MenuBar";
+    private const string PuzzleMarker = "PuzzleButton";
     private const string PixelFontPath = "Assets/Tetris Template/Font/VT323-Regular.ttf";
     private const string PixelFontAssetPath = "Assets/Tetris Template/Font/VT323-Regular SDF.asset";
     private const string PixelCalloutPath = "Assets/Tetris Template/Font/VT323-Regular SDF Callout.mat";
@@ -98,6 +99,46 @@ public static partial class UIRedesign
     public static bool IsNeonUINeeded()
     {
         return AnySceneLacks(NeonMarker);
+    }
+
+    // ---------- Block puzzle ----------
+
+    // Tenth step: the Zen tile becomes the block puzzle tile, and both scenes get the puzzle board.
+    [MenuItem("AR Tetris/Apply Block Puzzle Mode")]
+    public static void RunPuzzleMode()
+    {
+        ConfigureSprites();
+        neon = LoadSprite("ui_neon");
+        foreach (bool isAR in new[] { false, true })
+        {
+            SceneEditing.Edit(isAR ? GameScenes.AR : GameScenes.GamePlay, scene =>
+            {
+                Transform popup = FindRoot(scene, "UI").Find("Popup");
+                Transform card = popup.Find(isAR ? "Difficulty" : "ArcadeSelect");
+                var tile = (RectTransform)PuzzleButton(card, FindInScene<ContinueButton>(scene));
+                NeonModeTile(tile, tile.anchoredPosition, tile.sizeDelta, NPink, "mode_puzzle", "mode.puzzle");
+
+                GameObject managers = FindInScene<Managers>(scene).gameObject;
+                BlockPuzzle puzzle = managers.GetComponent<BlockPuzzle>() ?? managers.AddComponent<BlockPuzzle>();
+                puzzle.ghostMaterial = FindInScene<GhostPiece>(scene).material;
+                EditorUtility.SetDirty(puzzle);
+            });
+        }
+        Debug.Log("[UI Redesign] Block puzzle mode done.");
+    }
+
+    public static bool IsPuzzleModeNeeded()
+    {
+        return AnySceneLacks(PuzzleMarker);
+    }
+
+    // The old Zen button, renamed and wired to the block puzzle.
+    private static Transform PuzzleButton(Transform card, ContinueButton target)
+    {
+        Transform button = card.Find(PuzzleMarker) ?? card.Find("ZenButton");
+        button.name = PuzzleMarker;
+        SetOnlyListener(button.GetComponent<Button>(), target.OnClickPuzzleButton);
+        return button;
     }
 
     // ---------- Font ----------
@@ -663,11 +704,12 @@ public static partial class UIRedesign
         NeonTitle(title, Color.white);
 
         Transform sprint = card.Find(SprintMarker) ?? classic.Find(SprintMarker);
-        Transform zen = card.Find("ZenButton") ?? classic.Find("ZenButton");
+        Transform puzzle = card.Find(PuzzleMarker) ?? card.Find("ZenButton") ?? classic.Find(PuzzleMarker) ?? classic.Find("ZenButton");
         sprint.SetParent(card, false);
-        zen.SetParent(card, false);
-        ModeRow(new[] { sprint, zen }, new[] { NViolet, NPink }, new[] { "mode_sprint", "mode_zen" },
-                new[] { "mode.sprint", "mode.zen" }, -40f);
+        puzzle.SetParent(card, false);
+        puzzle = PuzzleButton(card, FindInScene<ContinueButton>(scene));
+        ModeRow(new[] { sprint, puzzle }, new[] { NViolet, NPink }, new[] { "mode_sprint", "mode_puzzle" },
+                new[] { "mode.sprint", "mode.puzzle" }, -40f);
 
         if (card.Find("Close") == null)
             AddCloseButton(card);
@@ -695,8 +737,8 @@ public static partial class UIRedesign
         ModeRow(new[] { card.Find("EasyButton"), normal, card.Find("HardButton") }, new[] { NGreen, NBlue, NAmber },
                 new[] { "mode_easy", "mode_sprint", "mode_hard" }, new[] { "mode.easy", "mode.normal", "mode.hard" }, 110f);
         SectionLabel(card, "ArcadeLabel", "menu.arcade", -78f);
-        ModeRow(new[] { card.Find(SprintMarker), card.Find("ZenButton") }, new[] { NViolet, NPink },
-                new[] { "mode_sprint", "mode_zen" }, new[] { "mode.sprint", "mode.zen" }, -270f);
+        ModeRow(new[] { card.Find(SprintMarker), PuzzleButton(card, target) }, new[] { NViolet, NPink },
+                new[] { "mode_sprint", "mode_puzzle" }, new[] { "mode.sprint", "mode.puzzle" }, -270f);
         card.Find("Close").SetAsLastSibling();
     }
 

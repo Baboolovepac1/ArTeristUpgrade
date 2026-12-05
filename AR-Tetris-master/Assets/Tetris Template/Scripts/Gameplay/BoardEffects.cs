@@ -36,6 +36,8 @@ public class BoardEffects : MonoBehaviour
     private Color cellColor;
     private Color frameColor;
     private float frameGlowAlpha;
+    private Vector3[] frameCorners;
+    private RectInt shownArea; // empty = the whole board
 
     void OnEnable()
     {
@@ -55,6 +57,11 @@ public class BoardEffects : MonoBehaviour
         frameColor = levelColors[0];
         if (frameGlow != null)
             frameGlowAlpha = frameGlow.startColor.a;
+        if (frame != null && frame.positionCount == 4)
+        {
+            frameCorners = new Vector3[4];
+            frame.GetPositions(frameCorners);
+        }
         foreach (LineRenderer trail in trails)
             trail.enabled = false;
         ApplyLevelColor(1f);
@@ -200,6 +207,46 @@ public class BoardEffects : MonoBehaviour
     }
 
     // ---------- board ----------
+
+    // Highest visible row (the frame's top edge sits half a cell above it).
+    public int TopRow => frameCorners != null ? Mathf.RoundToInt(frameCorners[2].y - 0.5f) : 15;
+
+    // Shows only the cells in the given area, framed (the block puzzle board).
+    public void ShowArea(RectInt area)
+    {
+        if (frameCorners == null)
+            Start();
+        if (area.Equals(shownArea))
+            return;
+        shownArea = area;
+
+        foreach (SpriteRenderer cell in cells)
+        {
+            if (cell == null)
+                continue;
+            Vector3 p = transform.InverseTransformPoint(cell.transform.position);
+            cell.enabled = area.width == 0 || area.Contains(new Vector2Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y)));
+        }
+
+        if (frameCorners == null)
+            return;
+        var corners = (Vector3[])frameCorners.Clone();
+        if (area.width > 0)
+        {
+            corners[0].x = corners[3].x = area.xMin - 0.5f;
+            corners[1].x = corners[2].x = area.xMax - 0.5f;
+            corners[0].y = corners[1].y = area.yMin - 0.5f;
+            corners[2].y = corners[3].y = area.yMax - 0.5f;
+        }
+        frame.SetPositions(corners);
+        if (frameGlow != null)
+            frameGlow.SetPositions(corners);
+    }
+
+    public void ShowWholeBoard()
+    {
+        ShowArea(new RectInt());
+    }
 
     public Color LevelColor
     {

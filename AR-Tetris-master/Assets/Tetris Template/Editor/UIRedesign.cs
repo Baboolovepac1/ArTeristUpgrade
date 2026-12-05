@@ -966,7 +966,7 @@ public static partial class UIRedesign
 
         Transform easy = modes.Find("EasyButton");
         Transform sprint = modes.Find(SprintMarker) ?? CloneModeButton(easy, SprintMarker, "mode.sprint", h => h.OnClickSprintButton);
-        Transform zen = modes.Find("ZenButton") ?? CloneModeButton(easy, "ZenButton", "mode.zen", h => h.OnClickZenButton);
+        Transform zen = modes.Find("ZenButton") ?? CloneModeButton(easy, "ZenButton", "mode.puzzle", h => h.OnClickPuzzleButton);
 
         StyleModeGrid(easy, modes.Find("HardButton"), sprint, zen, 200f);
         StyleModeTile(modes.Find("ARButton"), new Vector2(0f, -375f), true, Cyan, "mode_ar", "mode.ar");
@@ -987,7 +987,7 @@ public static partial class UIRedesign
             ARModeButton(card, "EasyButton", "mode.easy", target.OnClickContinueButton),
             ARModeButton(card, "HardButton", "mode.hard", target.OnClickContinueHardButton),
             ARModeButton(card, SprintMarker, "mode.sprint", target.OnClickSprintButton),
-            ARModeButton(card, "ZenButton", "mode.zen", target.OnClickZenButton),
+            ARModeButton(card, "ZenButton", "mode.puzzle", target.OnClickPuzzleButton),
             115f);
         AddCloseButton(card);
         card.gameObject.SetActive(false);
@@ -1018,7 +1018,7 @@ public static partial class UIRedesign
         StyleModeTile(easy, new Vector2(-Column, topY), false, Green, "mode_easy", "mode.easy");
         StyleModeTile(hard, new Vector2(Column, topY), false, Amber, "mode_hard", "mode.hard");
         StyleModeTile(sprint, new Vector2(-Column, topY - Row), false, Purple, "mode_sprint", "mode.sprint");
-        StyleModeTile(zen, new Vector2(Column, topY - Row), false, Blue, "mode_zen", "mode.zen");
+        StyleModeTile(zen, new Vector2(Column, topY - Row), false, Blue, "mode_puzzle", "mode.puzzle");
     }
 
     // Icon in a soft circle, the mode name and one short line. Square tile, or a wide row (AR).

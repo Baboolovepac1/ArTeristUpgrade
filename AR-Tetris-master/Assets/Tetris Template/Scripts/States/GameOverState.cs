@@ -10,6 +10,8 @@ public class GameOverState : _StatesBase {
         Managers.Game.isGameActive = false;
         if (GameModes.CountsForHighScore)
             Managers.Game.stats.TrySetHighScore(Managers.Score.currentScore);
+        else if (GameModes.Current == GameMode.Puzzle)
+            GameModes.RecordPuzzle(Managers.Score.currentScore);
         Managers.Game.stats.numberOfGames++;
         Managers.Game.SaveStats();
         Managers.UI.popUps.ActivateGameOverPopUp();

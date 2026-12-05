@@ -47,6 +47,16 @@ public static class Block3DView
         }
     }
 
+    // A new block in the current look (used by the block puzzle mode).
+    public static Transform CreateBlock(Transform parent, Color color)
+    {
+        SceneLighting.EnsureKeyLight();
+        var block = new GameObject("Block") { tag = "Block" };
+        block.transform.SetParent(parent, false);
+        AddBlock(block, color);
+        return block.transform;
+    }
+
     // Recolors blocks that were already converted.
     public static void SetColor(Transform shape, Color color)
     {

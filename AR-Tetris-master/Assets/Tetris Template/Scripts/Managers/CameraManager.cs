@@ -147,7 +147,10 @@ public class CameraManager : MonoBehaviour
         if (Managers.Game.isGameActive)
             return;
 
-        Managers.Spawner.Spawn();
+        if (GameModes.Current == GameMode.Puzzle && BlockPuzzle.Current != null)
+            BlockPuzzle.Current.Begin();
+        else
+            Managers.Spawner.Spawn();
         Managers.Game.isGameActive = true;
     }
 }

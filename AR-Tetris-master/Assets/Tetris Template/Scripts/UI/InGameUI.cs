@@ -43,19 +43,27 @@ public class InGameUI : MonoBehaviour
             SetShownScore(targetScore);
         else if (targetScore > shownScore)
             bumpTime = 0f;
-        highScore.text = Managers.Score.highScore.ToString();
+        highScore.text = (ShownMode == GameMode.Puzzle
+            ? Mathf.Max(GameModes.PuzzleBest, Managers.Score.currentScore)
+            : Managers.Score.highScore).ToString();
     }
 
     // Sprint shows lines left and the running time in the two score cards.
+    // The block puzzle stays on screen behind its game over card, after the mode was reset.
+    private static GameMode ShownMode =>
+        BlockPuzzle.Current != null && BlockPuzzle.Current.InUse ? GameMode.Puzzle : GameModes.Current;
+
     void Update()
     {
-        GameMode mode = GameModes.Current;
+        GameMode mode = ShownMode;
         if (shownMode != mode)
         {
             shownMode = mode;
             bool sprint = mode == GameMode.Sprint;
             SetLabel(scoreLabel, sprint ? "hud.lines" : "hud.score");
             SetLabel(highScoreLabel, sprint ? "hud.time" : "hud.best");
+            ShowCard(holdFrame, mode != GameMode.Puzzle); // the puzzle has no hold or next shape
+            ShowCard(nextFrame, mode != GameMode.Puzzle);
             if (!sprint && Managers.Score != null)
             {
                 SetShownScore(Managers.Score.currentScore); // replace the sprint text at once
@@ -99,6 +107,16 @@ public class InGameUI : MonoBehaviour
         score.rectTransform.localScale = Vector3.one * (1f + 0.18f * Mathf.Sin(k * Mathf.PI));
         if (k >= 1f)
             bumpTime = -1f;
+    }
+
+    // The HUD card holding the given frame.
+    private void ShowCard(RectTransform frame, bool visible)
+    {
+        Transform card = frame;
+        while (card != null && card.parent != null && card.parent != hud)
+            card = card.parent;
+        if (card != null && card.parent == hud)
+            card.gameObject.SetActive(visible);
     }
 
     private static void SetLabel(TMP_Text label, string key)

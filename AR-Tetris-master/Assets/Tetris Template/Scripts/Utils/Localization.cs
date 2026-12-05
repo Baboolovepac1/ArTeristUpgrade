@@ -60,7 +60,6 @@ public static class Localization
         { "sprint.time",        new[] { "Your time", "Thời gian của bạn" } },
         { "hud.lines",          new[] { "Lines", "Hàng" } },
         { "hud.time",           new[] { "Time", "Thời gian" } },
-        { "fx.fresh",           new[] { "Board cleared", "Làm mới bàn chơi" } },
         { "pause.title",        new[] { "Paused", "Tạm dừng" } },
 
         { "quit.title",         new[] { "Leave this game?", "Rời ván chơi?" } },
@@ -78,8 +77,8 @@ public static class Localization
         { "mode.arcade.title",  new[] { "Arcade", "Arcade" } },
         { "mode.sprint",        new[] { "Sprint 40", "Đua 40" } },
         { "mode.sprint.desc",   new[] { "40 lines, timed", "40 hàng, tính giờ" } },
-        { "mode.zen",           new[] { "Zen", "Thư giãn" } },
-        { "mode.zen.desc",      new[] { "No game over", "Không bao giờ thua" } },
+        { "mode.puzzle",        new[] { "Blocks", "Xếp khối" } },
+        { "mode.puzzle.desc",   new[] { "Fill rows & columns", "Lấp hàng và cột" } },
         { "mode.ar",            new[] { "AR mode", "Chế độ AR" } },
         { "mode.ar.desc",       new[] { "Play on a real table", "Chơi trên mặt bàn thật" } },
 

@@ -311,6 +311,7 @@ public class GridManager : MonoBehaviour
     public void ClearBoard()
     {
         chain = 0;
+        BlockPuzzle.Current?.Clear();
         StopAllCoroutines();
         for (int y = 0; y < 20; y++)
         {

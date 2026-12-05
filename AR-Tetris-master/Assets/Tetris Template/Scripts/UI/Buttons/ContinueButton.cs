@@ -15,7 +15,7 @@ public class ContinueButton : MonoBehaviour
             Managers.Game.SetState(typeof(GamePlayState));
     }
 
-    // Main menu: Classic opens the difficulty card, Arcade the Sprint / Zen card.
+    // Main menu: Classic opens the difficulty card, Arcade the Sprint / Puzzle card.
     public void OnClickClassicButton()
     {
         Managers.Audio.PlayUIClick();
@@ -48,9 +48,9 @@ public class ContinueButton : MonoBehaviour
         StartWithDifficulty(Difficulty.Easy, GameMode.Sprint);
     }
 
-    public void OnClickZenButton()
+    public void OnClickPuzzleButton()
     {
-        StartWithDifficulty(Difficulty.Easy, GameMode.Zen);
+        StartWithDifficulty(Difficulty.Easy, GameMode.Puzzle);
     }
 
     // AR: the first press places the board, the next one picks a mode (or resumes a paused game).

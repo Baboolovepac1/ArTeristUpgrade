@@ -6,7 +6,7 @@ public class PopUp : MonoBehaviour
     public GameObject settingsPopUp;
     public GameObject playerStatsPopUp;
     public GameObject difficultyPopUp;
-    [Tooltip("Sprint and Zen (main menu Arcade button).")]
+    [Tooltip("Sprint and Puzzle (main menu Arcade button).")]
     public GameObject arcadePopUp;
     public GameObject ARinfoPopUp;
     [Tooltip("Asks before leaving a game in progress.")]

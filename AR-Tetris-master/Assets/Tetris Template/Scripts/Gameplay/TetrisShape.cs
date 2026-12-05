@@ -51,14 +51,6 @@ public class TetrisShape : MonoBehaviour
             return;
 
         Haptics.Heavy();
-        if (GameModes.CanLose)
-        {
-            Managers.Game.SetState(typeof(GameOverState));
-            return;
-        }
-
-        // Zen: clear the board and keep playing.
-        Managers.Grid.ClearLockedBlocks(transform);
-        GameFeedback.Current?.Announce(Localization.Get("fx.fresh"));
+        Managers.Game.SetState(typeof(GameOverState));
     }
 }
