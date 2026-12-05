@@ -11,7 +11,7 @@ public static class RoundedCubeMesh
         get
         {
             if (cached == null)
-                cached = Build(size: 0.94f, radius: 0.12f, segments: 6);
+                cached = Build(size: 0.94f, radius: 0.06f, segments: 4); // crisp, slightly bevelled
             return cached;
         }
     }

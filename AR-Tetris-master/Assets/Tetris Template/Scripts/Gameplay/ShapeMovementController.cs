@@ -48,6 +48,7 @@ public class ShapeMovementController : MonoBehaviour {
             {
                 liftedRows += kick.y;
                 Managers.Grid.UpdateGrid(transform);
+                BoardEffects.Current?.RotatePulse(transform);
                 return;
             }
             transform.position -= offset;
@@ -113,16 +114,20 @@ public class ShapeMovementController : MonoBehaviour {
         int distance = Managers.Grid.DropDistance(transform);
         transform.position += Vector3.down * distance;
         Managers.Grid.UpdateGrid(transform);
+        BoardEffects.Current?.DropTrail(transform, distance, ShapeColor);
         Managers.Audio.PlayDropSound();
         Haptics.Light();
         Lock();
     }
+
+    private Color ShapeColor => Managers.Palette.ColorFor(GetComponent<TetrisShape>().index);
 
     private void Lock()
     {
         enabled = false;
         GetComponent<TetrisShape>().enabled = false;
         Managers.Game.currentShape = null;
+        BoardEffects.Current?.LockFlash(transform, ShapeColor);
 
         // Clear filled lines, then spawn the next shape
         Managers.Grid.PlaceShape();

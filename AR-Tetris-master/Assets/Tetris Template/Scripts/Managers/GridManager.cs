@@ -19,13 +19,21 @@ public class GridManager : MonoBehaviour
         return ((int)pos.x >= 0 && (int)pos.x < 10 && (int)pos.y >= 0);
     }
 
-    // Points for clearing 1..4 rows at once (hard mode doubles them).
-    private static readonly int[] LinePoints = { 100, 250, 400, 800 };
+    // Points for clearing 1..4 rows at once (hard mode doubles them). Clearing rows together
+    // always beats clearing them one by one with a combo (2 singles = 250, 4 singles = 700).
+    private static readonly int[] LinePoints = { 100, 300, 600, 1200 };
+    private const int ExtraLinePoints = 400;    // each row beyond 4 (only with the hard mode shapes)
     private const int ComboBonus = 50;          // per step of the chain
-    private const float FlashSeconds = 0.28f;
+    private const float FlashSeconds = 0.32f;
+    private const float SweepDelay = 0.03f;     // per column away from the centre
 
     private static readonly Color FlashColor = new Color(1f, 1f, 1f);
-    private static readonly Color QuadColor = new Color(0.98f, 0.75f, 0.14f);
+    // "2 in 1!", "3 in 1!", "4 in 1!": warmer and bigger the more rows go at once.
+    private static readonly Color[] MultiColors =
+    {
+        new Color(0.20f, 0.83f, 0.60f), new Color(0.98f, 0.55f, 0.18f), new Color(0.98f, 0.75f, 0.14f),
+    };
+    private static readonly int[] MultiSizes = { 100, 112, 125 }; // percent
     private static readonly Color ComboColor = new Color(0.22f, 0.74f, 0.97f);
     private static readonly Color LevelColor = new Color(0.13f, 0.77f, 0.37f);
 
@@ -48,7 +56,6 @@ public class GridManager : MonoBehaviour
             chain++;
             Managers.Audio.PlayLineClearSound();
             Haptics.Medium();
-            GameFeedback.Current?.BurstRows(full);
             yield return FlashRows(full);
 
             // The board may have been cleared meanwhile (restart / quit).
@@ -85,7 +92,7 @@ public class GridManager : MonoBehaviour
     {
         int lines = rows.Count;
         int points = LinePoints[Mathf.Min(lines, LinePoints.Length) - 1] +
-                     Mathf.Max(0, lines - LinePoints.Length) * 200 +
+                     Mathf.Max(0, lines - LinePoints.Length) * ExtraLinePoints +
                      (chain - 1) * ComboBonus;
         if (GameManager.difficulty == 1)
             points *= 2;
@@ -105,10 +112,13 @@ public class GridManager : MonoBehaviour
         feedback.ShowPoints(points, middle / lines);
 
         var message = new List<string>();
-        if (lines >= 4)
+        if (lines >= 2)
         {
-            message.Add(Colored(Localization.Get("fx.quad"), QuadColor));
-            Haptics.Heavy();
+            int tier = Mathf.Min(lines, 4) - 2;
+            string text = string.Format(Localization.Get("fx.multi"), lines);
+            message.Add("<size=" + MultiSizes[tier] + "%>" + Colored(text, MultiColors[tier]) + "</size>");
+            if (lines >= 3)
+                Haptics.Heavy();
         }
         if (chain >= 2)
             message.Add(Colored(string.Format(Localization.Get("fx.combo"), chain), ComboColor));
@@ -123,11 +133,14 @@ public class GridManager : MonoBehaviour
         return "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + text + "</color>";
     }
 
-    // Cleared blocks flash white, swell a little, then shrink away.
+    // Cleared rows flash white, then a sweep runs from the centre outwards: each block swells,
+    // shrinks away and bursts into sparks of its own colour.
     private IEnumerator FlashRows(List<int> rows)
     {
         var blocks = new List<Transform>();
         var scales = new List<Vector3>();
+        var delays = new List<float>();
+        var sparks = new List<(Vector3, Color)>();
         foreach (int y in rows)
         {
             for (int x = 0; x < 10; ++x)
@@ -137,18 +150,27 @@ public class GridManager : MonoBehaviour
                     continue;
                 blocks.Add(block);
                 scales.Add(block.localScale);
+                delays.Add(Mathf.Abs(x - 4.5f) * SweepDelay);
                 if (block.TryGetComponent(out Renderer renderer))
+                {
+                    sparks.Add((block.position, Block3DView.GetColor(renderer)));
                     Block3DView.Tint(renderer, FlashColor);
+                }
             }
         }
+        GameFeedback.Current?.BurstBlocks(sparks);
 
-        for (float t = 0f; t < FlashSeconds; t += Time.deltaTime)
+        float last = 4.5f * SweepDelay;
+        for (float t = 0f; t < FlashSeconds + last; t += Time.deltaTime)
         {
-            float k = t / FlashSeconds;
-            float size = k < 0.3f ? Mathf.Lerp(1f, 1.15f, k / 0.3f) : Mathf.Lerp(1.15f, 0f, (k - 0.3f) / 0.7f);
             for (int i = 0; i < blocks.Count; i++)
-                if (blocks[i] != null)
-                    blocks[i].localScale = scales[i] * size;
+            {
+                if (blocks[i] == null)
+                    continue;
+                float k = Mathf.Clamp01((t - delays[i]) / FlashSeconds);
+                float size = k < 0.3f ? Mathf.Lerp(1f, 1.15f, k / 0.3f) : Mathf.Lerp(1.15f, 0f, (k - 0.3f) / 0.7f);
+                blocks[i].localScale = scales[i] * size;
+            }
             yield return null;
         }
     }

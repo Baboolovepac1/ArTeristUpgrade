@@ -22,6 +22,8 @@ public static class UIRedesign
     private const string SprintMarker = "SprintButton";
     private const string ModeIconMarker = "ModeIcon";
     private const string QuitConfirmMarker = "QuitConfirm";
+    private const string PolishMarker = "BoardEffects";
+    private const string CalloutMaterialPath = "Assets/Tetris Template/Font/Baloo2-Bold SDF Callout.mat";
     private const string GhostMaterialPath = MaterialFolder + "/BlockGhost.mat";
 
     // ---------- Theme ----------
@@ -180,6 +182,239 @@ public static class UIRedesign
         Debug.Log("[UI Redesign] Quit confirmation UI done.");
     }
 
+    // Seventh step: squarer look and motion. Board frame, drop trails, danger zone, menu backdrop,
+    // AR base plate, button press and popup animations, and one text style for all callouts.
+    [MenuItem("AR Tetris/Apply Polish UI")]
+    public static void RunPolishUI()
+    {
+        ConfigureSprites();
+        rounded = LoadSprite("ui_rounded");
+        roundedOutline = LoadSprite("ui_rounded_outline");
+        Material callout = EnsureCalloutMaterial();
+
+        foreach (bool isAR in new[] { false, true })
+        {
+            SceneEditing.Edit(isAR ? GameScenes.AR : GameScenes.GamePlay, scene =>
+            {
+                Transform ui = FindRoot(scene, "UI");
+                Transform popup = ui.Find("Popup");
+                Transform grid = isAR ? FindRoot(scene, "AR Object").Find("Grid") : FindRoot(scene, "Grid");
+
+                foreach (SpriteRenderer cell in grid.GetComponentsInChildren<SpriteRenderer>(true))
+                    cell.sprite = LoadSprite("ui_cell");
+                BuildBoardEffects(scene, grid, isAR);
+
+                if (isAR)
+                    BuildARModeSelect(scene, popup);
+                else
+                    StyleModeSelect(popup.Find("Difficulty"));
+
+                var feedback = FindInScene<GameFeedback>(scene);
+                feedback.announcer.fontSharedMaterial = callout;
+                feedback.scorePopup.fontSharedMaterial = callout;
+
+                AddMotion(ui, popup);
+            });
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("[UI Redesign] Polish UI done.");
+    }
+
+    public static bool IsPolishUINeeded()
+    {
+        return AnySceneLacks(PolishMarker);
+    }
+
+    // Outline plus a soft drop shadow, shared by every big message.
+    private static Material EnsureCalloutMaterial()
+    {
+        var material = AssetDatabase.LoadAssetAtPath<Material>(CalloutMaterialPath);
+        if (material == null)
+        {
+            var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Tetris Template/Font/Baloo2-Bold SDF.asset");
+            material = new Material(font.material) { name = "Baloo2-Bold SDF Callout" };
+            AssetDatabase.CreateAsset(material, CalloutMaterialPath);
+        }
+        material.EnableKeyword("OUTLINE_ON");
+        material.SetFloat("_OutlineWidth", 0.2f);
+        material.SetColor("_OutlineColor", new Color32(2, 6, 23, 255));
+        material.EnableKeyword("UNDERLAY_ON");
+        material.SetColor("_UnderlayColor", new Color(0f, 0f, 0f, 0.55f));
+        material.SetFloat("_UnderlayOffsetX", 0f);
+        material.SetFloat("_UnderlayOffsetY", -0.8f);
+        material.SetFloat("_UnderlayDilate", 0.2f);
+        material.SetFloat("_UnderlaySoftness", 0.35f);
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    private static void AddMotion(Transform ui, Transform popup)
+    {
+        foreach (Button button in ui.GetComponentsInChildren<Button>(true))
+            if (Get<PressScale>(button.transform) == null)
+                button.gameObject.AddComponent<PressScale>();
+
+        foreach (string card in new[] { "Settings", "PlayerStats", "GameOver", "Difficulty", "ARinfo", QuitConfirmMarker })
+        {
+            Transform t = popup.Find(card);
+            if (t != null && Get<PopupAnimator>(t) == null)
+                t.gameObject.AddComponent<PopupAnimator>();
+        }
+        Transform blocker = ui.Find(Marker);
+        if (blocker != null)
+        {
+            var fade = Get<PopupAnimator>(blocker) ?? blocker.gameObject.AddComponent<PopupAnimator>();
+            fade.fadeOnly = true;
+        }
+    }
+
+    private static void BuildBoardEffects(Scene scene, Transform grid, bool isAR)
+    {
+        Transform parent = grid.parent;
+        GameObject root = parent != null ? parent.Find(PolishMarker)?.gameObject : null;
+        if (root == null)
+            foreach (GameObject r in scene.GetRootGameObjects())
+                if (r.name == PolishMarker)
+                    root = r;
+        if (root == null)
+        {
+            root = new GameObject(PolishMarker);
+            SceneManager.MoveGameObjectToScene(root, scene);
+            root.transform.SetParent(parent, false);
+        }
+        root.transform.localPosition = Vector3.zero;
+        root.transform.localRotation = Quaternion.identity;
+        root.transform.localScale = Vector3.one;
+
+        var effects = Get<BoardEffects>(root.transform) ?? root.AddComponent<BoardEffects>();
+        effects.grid = grid;
+        Material lineMaterial = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat");
+        float z = grid.position.z;
+
+        // Only the visible rows have cells switched on (the rows above are where shapes appear).
+        float top = float.MinValue;
+        foreach (SpriteRenderer cell in grid.GetComponentsInChildren<SpriteRenderer>(true))
+            if (ShownUnder(cell.transform, grid))
+                top = Mathf.Max(top, root.transform.InverseTransformPoint(cell.transform.position).y);
+        top = top > float.MinValue ? Mathf.Round(top) : 19f;
+        effects.dangerRow = (int)top - 3;
+
+        // Thin frame plus a wide soft glow, both around the visible cells.
+        Vector3[] corners =
+        {
+            new Vector3(-0.5f, -0.5f, z), new Vector3(9.5f, -0.5f, z), new Vector3(9.5f, top + 0.5f, z), new Vector3(-0.5f, top + 0.5f, z),
+        };
+        effects.frameGlow = Line(root.transform, "FrameGlow", lineMaterial, 0.34f, new Color(1f, 1f, 1f, 0.12f), corners, true, -2);
+        effects.frame = Line(root.transform, "Frame", lineMaterial, 0.1f, Color.white, corners, true, -1);
+
+        effects.trails = new LineRenderer[4];
+        for (int i = 0; i < 4; i++)
+        {
+            LineRenderer trail = Line(root.transform, "Trail" + i, lineMaterial, 0.82f, Color.white,
+                                      new[] { Vector3.zero, Vector3.down }, false, 2);
+            trail.enabled = false;
+            effects.trails[i] = trail;
+        }
+
+        // The top five visible rows light up red from the top down.
+        SpriteRenderer danger = SpriteChild(root.transform, "Danger", "fx_fade", new Color(0.94f, 0.27f, 0.27f, 0f), 1);
+        Vector2 fadeSize = danger.sprite.bounds.size;
+        danger.transform.localPosition = new Vector3(4.5f, top - 2f, z - 0.01f);
+        danger.transform.localScale = new Vector3(10f / fadeSize.x, 5f / fadeSize.y, 1f);
+        danger.enabled = false;
+        effects.danger = danger;
+
+        if (isAR)
+        {
+            // Soft light pool on the surface the board stands on.
+            SpriteRenderer plate = SpriteChild(root.transform, "BasePlate", "fx_glow", new Color(0.22f, 0.74f, 0.97f, 0.35f), -5);
+            Vector2 glowSize = plate.sprite.bounds.size;
+            plate.transform.localPosition = new Vector3(4.5f, -0.55f, z);
+            plate.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            plate.transform.localScale = new Vector3(16f / glowSize.x, 6f / glowSize.y, 1f);
+        }
+        else
+        {
+            BuildMenuBackdrop(root.transform, z + 3f);
+        }
+        EditorUtility.SetDirty(effects);
+    }
+
+    // Active itself and in every parent up to (not including) the root.
+    private static bool ShownUnder(Transform t, Transform root)
+    {
+        for (; t != null && t != root; t = t.parent)
+            if (!t.gameObject.activeSelf)
+                return false;
+        return true;
+    }
+
+    // A handful of faint squares that drift up behind the board in the 2D menu.
+    private static void BuildMenuBackdrop(Transform parent, float z)
+    {
+        Transform backdrop = parent.Find("MenuBackdrop");
+        if (backdrop == null)
+        {
+            backdrop = new GameObject("MenuBackdrop").transform;
+            backdrop.SetParent(parent, false);
+        }
+        var floating = Get<FloatingBlocks>(backdrop) ?? backdrop.gameObject.AddComponent<FloatingBlocks>();
+        Color[] colors = { Accent, Purple, Green, Amber, Blue, Red };
+        var random = new System.Random(7);
+        floating.blocks = new SpriteRenderer[12];
+        for (int i = 0; i < floating.blocks.Length; i++)
+        {
+            SpriteRenderer block = SpriteChild(backdrop, "Block" + i, "ui_cell", colors[i % colors.Length], -10);
+            float size = 1.2f + (float)random.NextDouble() * 1.8f;
+            block.transform.localPosition = new Vector3(-8f + (float)random.NextDouble() * 26f, -6f + (float)random.NextDouble() * 32f, z);
+            block.transform.localRotation = Quaternion.Euler(0f, 0f, (float)random.NextDouble() * 40f - 20f);
+            block.transform.localScale = Vector3.one * size;
+            floating.blocks[i] = block;
+        }
+        EditorUtility.SetDirty(floating);
+    }
+
+    private static LineRenderer Line(Transform parent, string name, Material material, float width, Color color,
+                                     Vector3[] points, bool loop, int order)
+    {
+        Transform t = parent.Find(name);
+        if (t == null)
+        {
+            t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+        }
+        LineRenderer line = Get<LineRenderer>(t) ?? t.gameObject.AddComponent<LineRenderer>();
+        line.sharedMaterial = material;
+        line.useWorldSpace = false;
+        line.loop = loop;
+        line.positionCount = points.Length;
+        line.SetPositions(points);
+        line.widthMultiplier = width;
+        line.startColor = line.endColor = color;
+        line.numCornerVertices = 0;
+        line.numCapVertices = 0;
+        line.alignment = LineAlignment.TransformZ;
+        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        line.receiveShadows = false;
+        line.sortingOrder = order;
+        return line;
+    }
+
+    private static SpriteRenderer SpriteChild(Transform parent, string name, string sprite, Color color, int order)
+    {
+        Transform t = parent.Find(name);
+        if (t == null)
+        {
+            t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+        }
+        SpriteRenderer renderer = Get<SpriteRenderer>(t) ?? t.gameObject.AddComponent<SpriteRenderer>();
+        renderer.sprite = LoadSprite(sprite);
+        renderer.color = color;
+        renderer.sortingOrder = order;
+        return renderer;
+    }
+
     public static bool IsQuitConfirmUINeeded()
     {
         return AnySceneLacks(QuitConfirmMarker);
@@ -230,7 +465,7 @@ public static class UIRedesign
 
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
-            importer.spritePixelsPerUnit = 100f;
+            importer.spritePixelsPerUnit = Path.GetFileName(path) == "ui_cell.png" ? 128f : 100f;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
             importer.filterMode = FilterMode.Bilinear;
@@ -829,8 +1064,7 @@ public static class UIRedesign
             SetRect(badge, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(34f, 0f), new Vector2(110f, 110f));
         else
             SetRect(badge, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -32f), new Vector2(116f, 116f));
-        Image circle = StyleImage(badge.gameObject, LoadSprite("ui_circle"), new Color(1f, 1f, 1f, 0.2f), 1f, false);
-        circle.type = Image.Type.Simple;
+        StyleImage(badge.gameObject, rounded, new Color(1f, 1f, 1f, 0.2f), 3f, false);
         RectTransform glyph = Child(badge, "Glyph");
         StyleIcon(glyph, "icon_" + icon, wide ? 64f : 68f);
 

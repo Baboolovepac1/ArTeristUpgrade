@@ -38,15 +38,24 @@ public class GameFeedback : MonoBehaviour
             Current = null;
     }
 
-    public void BurstRows(IEnumerable<int> rows)
+    // Sparks in each cleared block's own colour.
+    public void BurstBlocks(List<(Vector3 position, Color color)> blocks)
     {
-        if (lineBurst == null)
+        if (lineBurst == null || blocks.Count == 0)
             return;
 
-        foreach (int y in rows)
+        int perBlock = Mathf.Max(1, particlesPerRow / 10);
+        var emit = new ParticleSystem.EmitParams();
+        foreach ((Vector3 position, Color color) in blocks)
         {
-            lineBurst.transform.position = new Vector3(4.5f, y, -0.6f);
-            lineBurst.Emit(particlesPerRow);
+            emit.startColor = Color.Lerp(color, Color.white, 0.35f);
+            for (int i = 0; i < perBlock; i++)
+            {
+                emit.position = new Vector3(position.x, position.y, -0.6f) + (Vector3)(Random.insideUnitCircle * 0.35f);
+                Vector2 dir = new Vector2(Random.Range(-1f, 1f), Random.Range(0.2f, 1.2f)).normalized;
+                emit.velocity = (Vector3)(dir * Random.Range(2.5f, 6f));
+                lineBurst.Emit(emit, 1);
+            }
         }
     }
 

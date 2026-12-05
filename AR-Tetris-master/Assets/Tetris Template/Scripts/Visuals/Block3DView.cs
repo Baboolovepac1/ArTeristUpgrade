@@ -35,6 +35,14 @@ public static class Block3DView
         ApplyColor(block, color);
     }
 
+    public static Color GetColor(Renderer block)
+    {
+        if (propertyBlock == null)
+            propertyBlock = new MaterialPropertyBlock();
+        block.GetPropertyBlock(propertyBlock);
+        return propertyBlock.GetColor(ColorId);
+    }
+
     private static void AddCube(GameObject block, Color color)
     {
         block.AddComponent<MeshFilter>().sharedMesh = RoundedCubeMesh.Shared;

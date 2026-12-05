@@ -20,8 +20,14 @@ public class InGameUI : MonoBehaviour
 
     public GameObject gameOverPopUp;
 
+    private const float CountSharpness = 12f;  // higher = the score catches up faster
+    private const float BumpSeconds = 0.22f;
+
     private static readonly Vector3[] Corners = new Vector3[4];
     private GameMode? shownMode;
+    private int shownScore;
+    private int targetScore;
+    private float bumpTime = -1f;
 
     // How far the HUD is currently slid away from its resting place.
     public float HudOffsetY => hud != null ? hud.anchoredPosition.y : 0f;
@@ -30,7 +36,13 @@ public class InGameUI : MonoBehaviour
     {
         if (GameModes.Current == GameMode.Sprint)
             return; // Update shows lines and time instead
-        score.text = Managers.Score.currentScore.ToString();
+
+        // Gains count up (see Update); a lower score (new game) shows at once.
+        targetScore = Managers.Score.currentScore;
+        if (targetScore < shownScore || !isActiveAndEnabled)
+            SetShownScore(targetScore);
+        else if (targetScore > shownScore)
+            bumpTime = 0f;
         highScore.text = Managers.Score.highScore.ToString();
     }
 
@@ -45,7 +57,10 @@ public class InGameUI : MonoBehaviour
             SetLabel(scoreLabel, sprint ? "hud.lines" : "hud.score");
             SetLabel(highScoreLabel, sprint ? "hud.time" : "hud.best");
             if (!sprint && Managers.Score != null)
+            {
+                SetShownScore(Managers.Score.currentScore); // replace the sprint text at once
                 UpdateScoreUI();
+            }
         }
 
         if (mode == GameMode.Sprint)
@@ -53,6 +68,37 @@ public class InGameUI : MonoBehaviour
             score.text = Mathf.Min(Managers.Game.linesCleared, GameModes.SprintLines) + "/" + GameModes.SprintLines;
             highScore.text = GameModes.FormatTime(Managers.Game.runTime);
         }
+        else
+        {
+            CountUp();
+        }
+        Bump();
+    }
+
+    private void CountUp()
+    {
+        if (shownScore >= targetScore)
+            return;
+        float k = 1f - Mathf.Exp(-CountSharpness * Time.unscaledDeltaTime);
+        SetShownScore(Mathf.Min(targetScore, shownScore + Mathf.Max(1, Mathf.CeilToInt((targetScore - shownScore) * k))));
+    }
+
+    private void SetShownScore(int value)
+    {
+        shownScore = value;
+        score.text = value.ToString();
+    }
+
+    // The score value pops a little when points come in.
+    private void Bump()
+    {
+        if (bumpTime < 0f)
+            return;
+        bumpTime += Time.unscaledDeltaTime;
+        float k = Mathf.Clamp01(bumpTime / BumpSeconds);
+        score.rectTransform.localScale = Vector3.one * (1f + 0.18f * Mathf.Sin(k * Mathf.PI));
+        if (k >= 1f)
+            bumpTime = -1f;
     }
 
     private static void SetLabel(TMP_Text label, string key)

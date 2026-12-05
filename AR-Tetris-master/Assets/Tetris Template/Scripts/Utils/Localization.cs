@@ -37,7 +37,7 @@ public static class Localization
         { "settings.language",  new[] { "Language\nEnglish", "Ngôn ngữ\nTiếng Việt" } },
         { "settings.language.code", new[] { "EN", "VI" } },
 
-        { "fx.quad",            new[] { "4 lines!", "Xoá 4 hàng!" } },
+        { "fx.multi",           new[] { "{0} in 1!", "{0} in 1!" } },
         { "fx.combo",           new[] { "Combo x{0}", "Combo x{0}" } },
         { "fx.level",           new[] { "Level {0}", "Cấp {0}" } },
 
